@@ -1,0 +1,11 @@
+* text=auto
+*.kt text eol=lf
+*.kts text eol=lf
+gradlew text eol=lf
+gradlew.bat text eol=crlf
+app/src/main/assets/corpus/verses.txt -text -whitespace
+app/src/main/assets/corpus/surahs.tsv -text
+*.png binary
+*.ttf binary
+*.jar binary
+app/src/main/assets/licenses/amiri-ofl.txt -text -whitespace

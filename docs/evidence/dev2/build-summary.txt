@@ -1,0 +1,8 @@
+Tested application revision: c18aae4be5dd4ee1d215dc7983e34bffb9ac5205
+BUILD SUCCESSFUL in 3m 59s
+tests="8" skipped="0" failures="0" errors="0"
+0 errors, 13 warnings, 5 hints
+Reference worktree JUnit
+tests="7" skipped="0" failures="0" errors="0"
+Publisher metadata SHA-256
+8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a

@@ -1,0 +1,185 @@
+BUILD SUCCESSFUL in 5m 7s
+boot=1
+Service activity: found
+Service package: found
+0
+0
+Physical size: 540x1080
+Physical density: 220
+Success
+Success
+INSTRUMENTATION_STATUS: class=org.erthi.quran.PrivacyFlowTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+org.erthi.quran.PrivacyFlowTest:
+INSTRUMENTATION_STATUS: test=settingsAndBookmarkExportAreLocalAndResettable
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=org.erthi.quran.PrivacyFlowTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stack=java.io.FileNotFoundException: open failed: ENOENT (No such file or directory)
+	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:149)
+	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:705)
+	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1687)
+	at android.content.ContentResolver.openAssetFileDescriptor(ContentResolver.java:1503)
+	at android.content.ContentResolver.openInputStream(ContentResolver.java:1187)
+	at org.erthi.quran.PrivacyFlowTest.awaitExport$lambda$0(PrivacyFlowTest.kt:138)
+	at org.erthi.quran.PrivacyFlowTest.$r8$lambda$YstGhK7ywdTUJ9s2BNyMlfNldEo(Unknown Source:0)
+	at org.erthi.quran.PrivacyFlowTest$$ExternalSyntheticLambda8.invoke(D8$$SyntheticClass:0)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:747)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:362)
+	at org.erthi.quran.PrivacyFlowTest.awaitExport(PrivacyFlowTest.kt:137)
+	at org.erthi.quran.PrivacyFlowTest.settingsAndBookmarkExportAreLocalAndResettable(PrivacyFlowTest.kt:70)
+
+INSTRUMENTATION_STATUS: stream=
+Error in settingsAndBookmarkExportAreLocalAndResettable(org.erthi.quran.PrivacyFlowTest):
+java.io.FileNotFoundException: open failed: ENOENT (No such file or directory)
+	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:149)
+	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:705)
+	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1687)
+	at android.content.ContentResolver.openAssetFileDescriptor(ContentResolver.java:1503)
+	at android.content.ContentResolver.openInputStream(ContentResolver.java:1187)
+	at org.erthi.quran.PrivacyFlowTest.awaitExport$lambda$0(PrivacyFlowTest.kt:138)
+	at org.erthi.quran.PrivacyFlowTest.$r8$lambda$YstGhK7ywdTUJ9s2BNyMlfNldEo(Unknown Source:0)
+	at org.erthi.quran.PrivacyFlowTest$$ExternalSyntheticLambda8.invoke(D8$$SyntheticClass:0)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:747)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:362)
+	at org.erthi.quran.PrivacyFlowTest.awaitExport(PrivacyFlowTest.kt:137)
+	at org.erthi.quran.PrivacyFlowTest.settingsAndBookmarkExportAreLocalAndResettable(PrivacyFlowTest.kt:70)
+
+INSTRUMENTATION_STATUS: test=settingsAndBookmarkExportAreLocalAndResettable
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=org.erthi.quran.PrivacyFlowTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=comparisonExportsArabicTextThroughContentResolver
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=org.erthi.quran.PrivacyFlowTest
+INSTRUMENTATION_STATUS: current=2
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=comparisonExportsArabicTextThroughContentResolver
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.erthi.quran.ReaderAccessibilityTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+org.erthi.quran.ReaderAccessibilityTest:
+INSTRUMENTATION_STATUS: test=readerExposesHeadingsAndSupportsTabFromTheVerseField
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=org.erthi.quran.ReaderAccessibilityTest
+INSTRUMENTATION_STATUS: current=3
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: Failed to assert the following: (Focused = 'true')
+Semantics of the node:
+Node #1299 at (l=22.0, t=138.0, r=124.0, b=193.0)px
+Focused = 'false'
+Role = 'Button'
+Text = '[انتقل]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 2 siblings
+Selector used: (Text + InputText + EditableText contains 'انتقل' (ignoreCase: false))
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsFocused(Assertions.kt:117)
+	at org.erthi.quran.ReaderAccessibilityTest.readerExposesHeadingsAndSupportsTabFromTheVerseField(ReaderAccessibilityTest.kt:36)
+
+INSTRUMENTATION_STATUS: stream=
+Error in readerExposesHeadingsAndSupportsTabFromTheVerseField(org.erthi.quran.ReaderAccessibilityTest):
+java.lang.AssertionError: Failed to assert the following: (Focused = 'true')
+Semantics of the node:
+Node #1299 at (l=22.0, t=138.0, r=124.0, b=193.0)px
+Focused = 'false'
+Role = 'Button'
+Text = '[انتقل]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 2 siblings
+Selector used: (Text + InputText + EditableText contains 'انتقل' (ignoreCase: false))
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsFocused(Assertions.kt:117)
+	at org.erthi.quran.ReaderAccessibilityTest.readerExposesHeadingsAndSupportsTabFromTheVerseField(ReaderAccessibilityTest.kt:36)
+
+INSTRUMENTATION_STATUS: test=readerExposesHeadingsAndSupportsTabFromTheVerseField
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_STATUS: class=org.erthi.quran.ReaderFlowTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+org.erthi.quran.ReaderFlowTest:
+INSTRUMENTATION_STATUS: test=homeCountsSearchReaderAndBookmarkWorkTogether
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=org.erthi.quran.ReaderFlowTest
+INSTRUMENTATION_STATUS: current=4
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=homeCountsSearchReaderAndBookmarkWorkTogether
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_STATUS: class=org.erthi.quran.ReaderFlowTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=
+INSTRUMENTATION_STATUS: test=surahIndexFiltersByArabicNumberAndName
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=org.erthi.quran.ReaderFlowTest
+INSTRUMENTATION_STATUS: current=5
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=5
+INSTRUMENTATION_STATUS: stream=.
+INSTRUMENTATION_STATUS: test=surahIndexFiltersByArabicNumberAndName
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+
+Time: 444.857
+There were 2 failures:
+1) settingsAndBookmarkExportAreLocalAndResettable(org.erthi.quran.PrivacyFlowTest)
+java.io.FileNotFoundException: open failed: ENOENT (No such file or directory)
+	at android.database.DatabaseUtils.readExceptionWithFileNotFoundExceptionFromParcel(DatabaseUtils.java:149)
+	at android.content.ContentProviderProxy.openTypedAssetFile(ContentProviderNative.java:705)
+	at android.content.ContentResolver.openTypedAssetFileDescriptor(ContentResolver.java:1687)
+	at android.content.ContentResolver.openAssetFileDescriptor(ContentResolver.java:1503)
+	at android.content.ContentResolver.openInputStream(ContentResolver.java:1187)
+	at org.erthi.quran.PrivacyFlowTest.awaitExport$lambda$0(PrivacyFlowTest.kt:138)
+	at org.erthi.quran.PrivacyFlowTest.$r8$lambda$YstGhK7ywdTUJ9s2BNyMlfNldEo(Unknown Source:0)
+	at org.erthi.quran.PrivacyFlowTest$$ExternalSyntheticLambda8.invoke(D8$$SyntheticClass:0)
+	at androidx.compose.ui.test.AndroidComposeUiTestEnvironment$AndroidComposeUiTestImpl.waitUntil(ComposeUiTest.android.kt:747)
+	at androidx.compose.ui.test.junit4.AndroidComposeTestRule.waitUntil(AndroidComposeTestRule.android.kt:362)
+	at org.erthi.quran.PrivacyFlowTest.awaitExport(PrivacyFlowTest.kt:137)
+	at org.erthi.quran.PrivacyFlowTest.settingsAndBookmarkExportAreLocalAndResettable(PrivacyFlowTest.kt:70)
+2) readerExposesHeadingsAndSupportsTabFromTheVerseField(org.erthi.quran.ReaderAccessibilityTest)
+java.lang.AssertionError: Failed to assert the following: (Focused = 'true')
+Semantics of the node:
+Node #1299 at (l=22.0, t=138.0, r=124.0, b=193.0)px
+Focused = 'false'
+Role = 'Button'
+Text = '[انتقل]'
+Actions = [ClearTextSubstitution, GetTextLayoutResult, OnClick, RequestFocus, SetTextSubstitution, ShowTextSubstitution]
+MergeDescendants = 'true'
+Has 2 siblings
+Selector used: (Text + InputText + EditableText contains 'انتقل' (ignoreCase: false))
+
+	at androidx.compose.ui.test.AssertionsKt.assert(Assertions.kt:264)
+	at androidx.compose.ui.test.AssertionsKt.assert$default(Assertions.kt:254)
+	at androidx.compose.ui.test.AssertionsKt.assertIsFocused(Assertions.kt:117)
+	at org.erthi.quran.ReaderAccessibilityTest.readerExposesHeadingsAndSupportsTabFromTheVerseField(ReaderAccessibilityTest.kt:36)
+
+FAILURES!!!
+Tests run: 5,  Failures: 2
+
+
+INSTRUMENTATION_CODE: -1

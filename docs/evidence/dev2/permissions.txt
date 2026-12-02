@@ -1,0 +1,8 @@
+app/build/outputs/apk/debug/app-debug.apk
+package: org.erthi.quran
+permission: org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+app/build/outputs/apk/release/app-release-unsigned.apk
+package: org.erthi.quran
+permission: org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'

@@ -1,0 +1,5 @@
+{
+  "scope": "debug and release resolved runtime coordinates, deduplicated",
+  "coordinates_checked": 128,
+  "findings": []
+}

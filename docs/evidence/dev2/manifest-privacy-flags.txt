@@ -1,0 +1,6 @@
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        A: http://schemas.android.com/apk/res/android:protectionLevel(0x01010009)=0x00000002
+        A: http://schemas.android.com/apk/res/android:name(0x01010003)="org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" (Raw: "org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
+        A: http://schemas.android.com/apk/res/android:allowBackup(0x01010280)=false
+        A: http://schemas.android.com/apk/res/android:fullBackupContent(0x010104eb)=false
+        A: http://schemas.android.com/apk/res/android:dataExtractionRules(0x0101063e)=@0x7f0c0000

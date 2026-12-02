@@ -1,0 +1,1 @@
+12-02 19:53:18.067  3653  3672 I System.out: ERTHI_UID_TRAFFIC before=[0, 0] after=[0, 0]

@@ -1,0 +1,7 @@
+role	foreground	background	contrast_ratio
+gold_on_emerald	#DDB87A	#06372D	7.04
+ivory_on_emerald	#FFF3D9	#06372D	11.98
+day_text_on_surface	#192923	#FFFAF0	14.60
+day_secondary_on_surface	#765423	#FFFAF0	6.59
+night_text_on_surface	#F2E9D9	#1A2B25	12.31
+night_primary_on_surface	#ACD6BD	#1A2B25	9.26

@@ -1,0 +1,9 @@
+Physical size: 800x1280
+Physical density: 160
+1
+1.4
+Physical density: 160
+Override density: 180
+
+        TOTAL   132146   123920      532        0    59675    46440    13234
+               TOTAL:   132146      TOTAL SWAP (KB):        0

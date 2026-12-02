@@ -1,0 +1,2 @@
+8884224 databases/erthi-quran.db
+VmRSS:	  223464 kB

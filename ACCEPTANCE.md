@@ -1,43 +1,22 @@
-# مصفوفة قبول Android MVP
+# مصفوفة قبول إرثي 0.1.0-dev.2
 
-الإصدار الداخلي 0.1.0-dev. تاريخ الدفعة ٢ ديسمبر ٢٠٢٦.
+المرجع الأول للدفعة هو `ad17121a53276ae05ec10bbe37a97ffa2a14d303`، مع تقرير سابق بحالة ٧/١٠. يشير SHA الاختبار إلى الالتزام الذي بُنيت منه الشيفرة، بينما تضيف التزامات الأدلة اللاحقة وثائق وتقارير. توثق كل خانة نطاق نتيجتها وما بقي خارج الفحص. النتيجة الحالية ٨/١٠ VERIFIED، ومعيار وصول PARTIAL ومعيار CI BLOCKED.
 
-تستخدم المصفوفة الحالات NOT STARTED وIMPLEMENTED وPARTIAL وVERIFIED وBLOCKED وFAILED.
+يعرّف `VERIFIED` نجاح تعريف القبول بالكامل. تُستخدم كذلك حالات NOT STARTED وIMPLEMENTED وPARTIAL وFAILED وBLOCKED.
 
-| المعيار | اختبار القبول | الحالة | الدليل والحدود |
-| --- | --- | --- | --- |
-| MVP-01 Build and Launch | بناء APK وتثبيته وفتح الرئيسية | VERIFIED | نجح البناء بتثبيت التبعيات وتثبيت الحزمة على Android 10 ‏(API 29). عرضت الرئيسية العددين ١١٤ و٦٢٣٦ ضمن اختبار Compose. [سجل الاختبار](docs/evidence/android-api29.txt) |
-| MVP-02 Verified Corpus | مقارنة SHA-256 واكتمال السور والآيات واستعادة النص حرفيًا | VERIFIED | نجحت اختبارات `CorpusTest` السبعة. يطابق ملف APK بصمة Tanzil. أُعيد تجميع ٦٢٣٦ سجلًا ومقارنتها بسجل الناشر. |
-| MVP-03 Surah Index | تصفية ١١٤ سورة بالاسم/الرقم وفتح السورة المختارة | VERIFIED | أظهر البحث بالرقم ١١٤ سورة الناس. استبعد البحث باسم الفاتحة سورة الناس وفتح قارئ الفاتحة. [سجل الواجهة](docs/evidence/android-api29-expanded-ui.txt) |
-| MVP-04 Ayah Reader | فتح مرجع صحيح والانتقال والنسخ وإظهار البسملة وفق المصدر | VERIFIED | نجح فتح الآية من نتيجة البحث والانتقال إلى الآية ٧ ونسخها بالمرجع وإسناد الناشر. اجتاز النص وإعادة تجميع البسملة اختبارات الوحدة. [سجل الواجهة](docs/evidence/android-api29-expanded-ui.txt) |
-| MVP-05 Quran Search | إثبات المطابق والمطبّع والعبارة والتظليل وفتح مرجع النتيجة | VERIFIED | غطّت اختبارات الوحدة المطابق والمطبّع والعبارات وإزاحات التظليل. أعاد البحث عن «بسم» ثلاث آيات وفتح مرجع النتيجة في Compose. [سجل الاختبار](docs/evidence/android-api29.txt) |
-| MVP-06 Counting and Statistics | إعادة إنتاج المجموع، الفاتحة، وتوزيع كلمة باستخدام قواعد موثقة | VERIFIED | تحققت مقارنة Kotlin مع حساب مستقل في Python. `CorpusTest` و`docs/QURAN_DATA.md`. |
-| MVP-07 Bookmarks | حفظ آية واسترجاعها بعد إعادة فتح قاعدة البيانات وإزالتها | VERIFIED | نجح حفظ الآية من القارئ في Compose، ونجح اختبار Room للحفظ بعد إعادة الفتح والحذف على API 29 مع تعطيل Wi-Fi وبيانات الهاتف. [سجل الاختبار](docs/evidence/android-api29.txt) |
-| MVP-08 Arabic RTL and Accessibility | مراجعة الهاتف والتابلت والاتجاهين وتكبير النص ولوحة المفاتيح وقارئ الشاشة | PARTIAL | الواجهة RTL وسلوك عرض متكيف وعناوين للأزرار. تحقّق التدفق الأساسي على محاكي API 29. جرى التحقق بصريًا من العرض العمودي ومن التخطيط العريض بخط النظام ١٤٠٪. بقيت مراجعة قارئ الشاشة ولوحة المفاتيح الفعلية. |
-| MVP-09 Privacy and Local Storage | فحص صلاحيات APK وإثبات الحفظ المحلي ومسح البيانات والتصدير | PARTIAL | فحص APK أظهر صلاحية AndroidX داخلية من مستوى توقيع. ثبت حفظ المحفوظات وحذفها في Room دون اتصال. بقيت مراجعة التفاعل مع DataStore والتصدير عبر منتقي ملفات النظام. |
-| MVP-10 CI, Integrity and Supply Chain | مطابقة Wrapper وفحص التبعيات والأسرار وتشغيل CI على SHA مرفوع | PARTIAL | يطابق Wrapper بصمة Gradle الرسمية. نجح البناء مع التحقق الصارم. إجراءات CI مثبتة على SHA، واجتاز ملف سير العمل فحص actionlint المحلي. أعاد فحص الرفع على GitHub خطأ 403 للحساب `nexvary`. المستودع البعيد بلا التزامات، وقاعدة PR غير موجودة. |
+| ID ومتطلب | التنفيذ وتعريف القبول | أمر الاختبار والبيئة | الدليل وSHA | الحالة والمتبقي |
+|---|---|---|---|---|
+| MVP-01 Build and Launch | تثبيت Debug وفتح الرئيسية، وبناء Release غير الموقّع | Gradle :app:assembleDebug :app:assembleRelease وAndroid API 29 | [بصمات الحزم](docs/evidence/dev2/apks.sha256) · c18aae4 | VERIFIED · ثُبتت الحزمة النهائية على التابلت واجتاز تشغيلها إعادة اختبار القارئ والفهرس |
+| MVP-02 Verified Quran Corpus | مطابقة الأصل وملفَي APK وترتيب السجلات والأسماء والمحتوى بعد Room | :core:test وaudit_corpus.py وQuranDatabaseTest | [تدقيق البايتات والعد](docs/evidence/dev2/corpus-results.json) و[مقارنة نص Room وفهرسه](docs/evidence/dev2/tablet-instrumentation.txt) · d00cde6 | VERIFIED |
+| MVP-03 Surah Index | التصفية بالاسم والرقم وفتح المرجع | ReaderFlowTest · Android API 29 | [الهاتف](docs/evidence/dev2/phone-instrumentation-initial.txt) و[المرشح النهائي على التابلت](docs/evidence/dev2/tablet-final-instrumentation.txt) · d00cde6 وc18aae4 | VERIFIED |
+| MVP-04 Ayah Reader | فتح المرجع، الانتقال، النسخ بالمرجع والإسناد، وسياسة البسملة | ReaderFlowTest و:core:test · API 29 وJVM | [الهاتف](docs/evidence/dev2/phone-instrumentation-initial.txt) و[المرشح النهائي على التابلت](docs/evidence/dev2/tablet-final-instrumentation.txt) · d00cde6 وc18aae4 | VERIFIED |
+| MVP-05 Quran Search | مطابقة حرفية ومطبّعة وعبارات وإزاحات وانتقال إلى الآية | :core:test وReaderFlowTest · JVM وAPI 29 | [اختبارات المحرك](core/src/test/kotlin/org/erthi/quran/core/CorpusTest.kt) و[البحث والانتقال على الهاتف](docs/evidence/dev2/phone-instrumentation-initial.txt) · d00cde6 | VERIFIED |
+| MVP-06 Statistics and Counting | إعادة إنتاج الأعداد لحالات الكتابة العربية والآيات القصيرة والطويلة والافتتاحيات | :core:test وaudit_corpus.py · JVM وPython | [العدّ المستقل](docs/evidence/dev2/corpus-results.json) · d00cde6 | VERIFIED |
+| MVP-07 Bookmarks and Settings | استعادة المحفوظات بعد إعادة فتح Room وتحديث الحزمة، وحفظ التفضيلات واستعادتها بعد إعادة إنشاء النشاط وعملية التطبيق | QuranDatabaseTest وPrivacyFlowTest وpm install -r · API 29 | [الخصوصية والتفضيلات](docs/evidence/dev2/phone-privacy-instrumentation.txt) و[بعد التحديث](docs/evidence/dev2/phone-after-upgrade.txt) · d00cde6 | VERIFIED · ملف Room بقي مطابقًا؛ التثبيت v1 لم يتضمن ملف تفضيلات محفوظًا لاختبار نقله. [دوام الإعدادات بعد إعادة تشغيل العملية](docs/evidence/dev2/phone-preferences-cold-reopen.txt) · [استعادة تفضيلات فاسدة](docs/evidence/dev2/preferences-corruption.txt) |
+| MVP-08 Accessibility and RTL | لوحة المفاتيح وعناوين القراءة والتباين وRTL وحجما الشاشة وTalkBack وSwitch Access عند توفره | ReaderAccessibilityTest وفحص مرئي فعلي · API 29 | [Tab وEnter على المرشح النهائي](docs/evidence/dev2/tablet-final-instrumentation.txt) و[التباين](docs/evidence/dev2/contrast.tsv) و[التابلت عموديًا](docs/evidence/dev2/tablet-portrait-detail.png) و[أفقيًا مع خط ١٤٠٪](docs/evidence/dev2/tablet-landscape-large.png) · c18aae4 وd00cde6 | PARTIAL · لم تتوفر خدمات قراءة الشاشة أو Switch Access في صورة AOSP. بقيت مراجعة جهاز قابل للطي وماوس فعليًا |
+| MVP-09 Privacy and Local Storage | أذونات ضيقة وتحقق سلوكي للتخزين والتصدير والفشل وحذف التفضيلات والمحفوظات | check_apk_permissions.sh وPrivacyFlowTest · APK وAPI 29 | [الأذونات](docs/evidence/dev2/permissions.txt) و[سلوك الحفظ والتصدير والحذف](docs/evidence/dev2/phone-privacy-instrumentation.txt) · d00cde6 | VERIFIED · استجابة منتقي الملفات التجريبية كتبت إلى MediaStore الحقيقي؛ اختبر مسار النجاح والكتابة الفاشلة، وبقيت عدادات UID صفرًا [قبل الاختبار وبعده](docs/evidence/dev2/phone-privacy-traffic.txt)، وحفظ [منتقي Android الفعلي](docs/evidence/dev2/phone-saf-chooser.png) [تقرير UTF-8](docs/evidence/dev2/saf-comparison-output.txt) |
+| MVP-10 CI, Security and Provenance | بصمات وتبعيات وتراخيص وأسرار وسير عمل ناجح على SHA النهائي | Gradle verification وactionlint وGitleaks وGitHub Actions | [دليل التبعيات](docs/evidence/dev2/runtime-inventory.tsv) و[عوائق المستودع](docs/RELEASE_READINESS.md) · c18aae4 | BLOCKED · حساب الاتصال مرفوض للرفع بـHTTP 403 ولم تُشغّل Actions |
 
-## صور المحاكي
+## قرارات الإصدار
 
-- ظهرت أعداد المصحف من القرص المحلي على الهاتف بدقة 540×1080. [الرئيسية](docs/evidence/phone-home.png)
-- ظهر الفهرس بأسماء السور وأرقامها وعدد آياتها. [فهرس الهاتف](docs/evidence/phone-surah-index.png)
-- ظهر شريط التنقّل الجانبي وبطاقات الأعداد في إعداد أفقي يحاكي مساحة تابلت بدقة 1080×960 وخط نظام بحجم ١٤٠٪. [التخطيط العريض](docs/evidence/landscape-font-140.png)
-
-## تشغيل الأدلة
-
-- أمر اختبارات الوحدة هو `./gradlew :core:test`، تقرير JUnit في `core/build/test-results/test/TEST-org.erthi.quran.core.CorpusTest.xml`.
-- أمر بناء الحزم وLint هو `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug`.
-- أمر اختبارات Android هو `./gradlew :app:connectedDebugAndroidTest`. اجتازت ثلاثة اختبارات مميزة على محاكي API 29. تغطي معاملات Room وإعادة فتح قاعدة البيانات، ومسار البحث والقارئ والنسخ والحفظ، وتصفية فهرس السور.
-- لفحص سلامة APK شغّل `apksigner verify --verbose app/build/outputs/apk/debug/app-debug.apk`، والصلاحيات عبر `aapt2 dump permissions APK`.
-
-بصمة SHA-256 لحزمة الاختبار الداخلية عند التحقق هي `3899e9ecbc518873d8eafc0a36761d9254c34c8734335763b9a19367548c5d97`. نجح التحقق من توقيع Debug بمخطط APK v2. أعاد Lint صفر أخطاء و١٣ تحذيرًا و٣ تلميحات.
-
-## فحص التبعيات والأسرار
-
-نجح Gitleaks 8.30.1 في فحص شجرة المشروع. استعلم فحص OSV عن ١٢٨ إحداثية Maven محلولة في مسار تشغيل APK، ولم يرجع إشعارات لهذه المجموعة. شمل فحص ذاكرة أدوات البناء ٥٥٢ إحداثية، وطابقت ٢٨ إحداثية ٥٧ إشعارًا فريدًا. كانت نتيجة فحص مسار تشغيل التطبيق خالية من الإشعارات. يشمل الفحص إشعار Kotlin Gradle Plugin `GHSA-r937-wjx7-w2jp` المتعلق بذاكرة البناء. ذاكرة بناء Gradle معطلة في إعداد المشروع ووظائف CI. تظل مراجعة تحديثات سلسلة البناء شرطًا للاعتماد التجاري. [OSV](https://osv.dev/)
-
-## قرار الدفعة
-
-- **الهندسة.** حزمة Debug مبنية ومثبتة وتعمل للاختبار الداخلي. اعتماد MVP بانتظار استكمال قبول التفاعل والوصول.
-- **البيانات.** مصدر Tanzil معتمد ومطابق للبصمات والمنهج الموثّق.
-- **التوزيع والمتجر.** NO-GO بانتظار اعتماد التصميم وترخيص شيفرة المشروع والتوزيع والتوقيع والنشر.
+تتوفر حزمتا الفحص المحلي. يتطلب قرار MVP ENGINEERING GO إتمام القبول وتشغيل GitHub Actions للـSHA النهائي. **PUBLIC RELEASE — NO-GO** إلى حين اعتماد التصميم والخصوصية والتراخيص وتوقيع التوزيع وبيانات المتجر وموافقة المالك على النشر.

@@ -34,11 +34,12 @@ jobs:
           mkdir -p build/evidence
           debug=app/build/outputs/apk/debug/app-debug.apk
           release=app/build/outputs/apk/release/app-release-unsigned.apk
+          android_test=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           curl -fsSL --retry 2 'https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&agree=true' -o "$RUNNER_TEMP/tanzil-uthmani.txt"
           python3 tools/audit_corpus.py "$RUNNER_TEMP/tanzil-uthmani.txt" "$debug" "$release" | tee build/evidence/corpus.json
           tools/check_apk_permissions.sh "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$debug" "$release" | tee build/evidence/permissions.txt
           git rev-parse HEAD > build/evidence/source-sha.txt
-          sha256sum "$debug" "$release" > build/evidence/apks.sha256
+          sha256sum "$debug" "$release" "$android_test" > build/evidence/apks.sha256
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$debug" > build/evidence/debug-badging.txt
           python3 tools/inventory_licenses.py app/build/reports/runtime-inventory.tsv "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" > build/evidence/runtime-licenses.tsv
           test -z "$(git status --porcelain -- app/schemas)"
@@ -53,6 +54,8 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum -c -
           tar -xzf "$archive" gitleaks
           ./gitleaks git "$GITHUB_WORKSPACE" --redact --report-format json --report-path "$GITHUB_WORKSPACE/build/evidence/secrets.json"
+      - name: Audit resolved runtime dependencies
+        run: python3 tools/audit_runtime_vulnerabilities.py app/build/reports/runtime-inventory.tsv build/evidence/runtime-vulnerabilities.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
@@ -60,6 +63,7 @@ jobs:
           path: |
             app/build/outputs/apk/debug/
             app/build/outputs/apk/release/
+            app/build/outputs/apk/androidTest/debug/
             app/build/reports/runtime-inventory.tsv
             build/evidence/
             core/build/reports/tests/
@@ -104,6 +108,8 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: emulator-${{ matrix.profile }}-results
-          path: app/build/outputs/androidTest-results/
+          name: emulator-${{ matrix.profile }}-${{ github.sha }}-results
+          path: |
+            app/build/outputs/androidTest-results/
+            app/build/reports/androidTests/
           if-no-files-found: warn

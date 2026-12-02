@@ -19,6 +19,8 @@
 | الخصائص المرئية | الهاتف والتابلت مستقلان. سجّل الاتجاه والحجم والكثافة وحجم الخط مع الصور. |
 | سلسلة التوريد | افحص SHA للملفات، أذونات الحزم، ملف Gradle Wrapper، تاريخ Git بقواعد Gitleaks، وإعلانات تراخيص POM. |
 
+بعد تشغيل `:app:runtimeInventory`، نفّذ `python3 tools/audit_runtime_vulnerabilities.py app/build/reports/runtime-inventory.tsv runtime-vulnerabilities.json` لتدقيق إحداثيات Maven المميزة من مسارَي تشغيل Debug وRelease في OSV. سجّل إخفاق الاستعلام إذا تعذر الوصول إلى الخدمة. يحتفظ سير العمل ببصمات حزم Debug وRelease وAndroid Test وبنتائج محاكي Android حسب SHA التشغيل.
+
 أعد فتح إصدار مرجعي في محاكي اختبار ثم حدّث بتوقيع Debug نفسه عبر `pm install -r` وافحص بقاء حالة المستخدم. احتفظ برقم مخطط Room عبر التحديث. لا تُستبدل اختبارات الوصول البشري بأوصاف Compose. تُفصّل البيئة والنتائج المحلية والقيود في [مصفوفة القبول](../ACCEPTANCE.md).
 
 ## قياسات الدفعة على محاكي التابلت

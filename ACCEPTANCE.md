@@ -2,7 +2,9 @@
 
 المرجع الأول للدفعة هو `ad17121a53276ae05ec10bbe37a97ffa2a14d303`، مع تقرير سابق بحالة ٧/١٠. يشير SHA الاختبار إلى الالتزام الذي بُنيت منه الشيفرة، بينما تضيف التزامات الأدلة اللاحقة وثائق وتقارير. توثق كل خانة نطاق نتيجتها وما بقي خارج الفحص. النتيجة الحالية ٨/١٠ VERIFIED، ومعيار وصول PARTIAL ومعيار CI BLOCKED.
 
-يعرّف `VERIFIED` نجاح تعريف القبول بالكامل. تُستخدم كذلك حالات NOT STARTED وIMPLEMENTED وPARTIAL وFAILED وBLOCKED.
+يعرّف `VERIFIED` نجاح تعريف القبول بالكامل. تُستخدم كذلك حالات NOT STARTED وPARTIAL وFAILED وBLOCKED.
+
+تعرض الصفوف تعريف القبول والأدلة السابقة التي أثبتته. يحتوي [فهرس الأدلة](docs/evidence/README.md) على موضع تشغيل إعادة التأهيل، وبيئته، وSHA الحزم الثلاث. تظل نسبة الأساس ٨/١٠ إلى حين توفر دليل يغيّر حالة أحد المعايير.
 
 | ID ومتطلب | التنفيذ وتعريف القبول | أمر الاختبار والبيئة | الدليل وSHA | الحالة والمتبقي |
 |---|---|---|---|---|
@@ -15,7 +17,7 @@
 | MVP-07 Bookmarks and Settings | استعادة المحفوظات بعد إعادة فتح Room وتحديث الحزمة، وحفظ التفضيلات واستعادتها بعد إعادة إنشاء النشاط وعملية التطبيق | QuranDatabaseTest وPrivacyFlowTest وpm install -r · API 29 | [الخصوصية والتفضيلات](docs/evidence/dev2/phone-privacy-instrumentation.txt) و[بعد التحديث](docs/evidence/dev2/phone-after-upgrade.txt) · d00cde6 | VERIFIED · ملف Room بقي مطابقًا؛ التثبيت v1 لم يتضمن ملف تفضيلات محفوظًا لاختبار نقله. [دوام الإعدادات بعد إعادة تشغيل العملية](docs/evidence/dev2/phone-preferences-cold-reopen.txt) · [استعادة تفضيلات فاسدة](docs/evidence/dev2/preferences-corruption.txt) |
 | MVP-08 Accessibility and RTL | لوحة المفاتيح وعناوين القراءة والتباين وRTL وحجما الشاشة وTalkBack وSwitch Access عند توفره | ReaderAccessibilityTest وفحص مرئي فعلي · API 29 | [Tab وEnter على المرشح النهائي](docs/evidence/dev2/tablet-final-instrumentation.txt) و[التباين](docs/evidence/dev2/contrast.tsv) و[التابلت عموديًا](docs/evidence/dev2/tablet-portrait-detail.png) و[أفقيًا مع خط ١٤٠٪](docs/evidence/dev2/tablet-landscape-large.png) · c18aae4 وd00cde6 | PARTIAL · لم تتوفر خدمات قراءة الشاشة أو Switch Access في صورة AOSP. بقيت مراجعة جهاز قابل للطي وماوس فعليًا |
 | MVP-09 Privacy and Local Storage | أذونات ضيقة وتحقق سلوكي للتخزين والتصدير والفشل وحذف التفضيلات والمحفوظات | check_apk_permissions.sh وPrivacyFlowTest · APK وAPI 29 | [الأذونات](docs/evidence/dev2/permissions.txt) و[سلوك الحفظ والتصدير والحذف](docs/evidence/dev2/phone-privacy-instrumentation.txt) · d00cde6 | VERIFIED · استجابة منتقي الملفات التجريبية كتبت إلى MediaStore الحقيقي؛ اختبر مسار النجاح والكتابة الفاشلة، وبقيت عدادات UID صفرًا [قبل الاختبار وبعده](docs/evidence/dev2/phone-privacy-traffic.txt)، وحفظ [منتقي Android الفعلي](docs/evidence/dev2/phone-saf-chooser.png) [تقرير UTF-8](docs/evidence/dev2/saf-comparison-output.txt) |
-| MVP-10 CI, Security and Provenance | بصمات وتبعيات وتراخيص وأسرار وسير عمل ناجح على SHA النهائي | Gradle verification وactionlint وGitleaks وGitHub Actions | [دليل التبعيات](docs/evidence/dev2/runtime-inventory.tsv) و[عوائق المستودع](docs/RELEASE_READINESS.md) · c18aae4 | BLOCKED · حساب الاتصال مرفوض للرفع بـHTTP 403 ولم تُشغّل Actions |
+| MVP-10 CI, Security and Provenance | بصمات وتبعيات وتراخيص وأسرار وسير عمل ناجح على SHA النهائي | Gradle verification وactionlint وGitleaks وOSV وGitHub Actions | [دليل التبعيات السابق](docs/evidence/dev2/runtime-inventory.tsv)، [عوائق المستودع](docs/RELEASE_READINESS.md)، وسجلات مرشح إعادة التأهيل | BLOCKED · أكد الاتصال مجددًا أن `push=false`. يتبقى نشر الفرع وتشغيل Actions على SHA المرشح. |
 
 ## قرارات الإصدار
 

@@ -1,5 +1,6 @@
 package org.erthi.quran
 
+import android.content.ClipboardManager
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -35,5 +38,24 @@ class ReaderFlowTest {
         compose.onNodeWithText("رقم الآية").performTextInput("٧")
         compose.onNodeWithText("رقم الآية").performImeAction()
         compose.onNodeWithText("الآية ٧").assertIsDisplayed()
+        compose.onNodeWithContentDescription("نسخ الآية ٧ مع المرجع").performClick()
+        compose.runOnIdle {
+            val manager = compose.activity.getSystemService(ClipboardManager::class.java)
+            val clipboard = manager?.primaryClip?.getItemAt(0)?.text.toString()
+            assertTrue(clipboard.contains("[الفاتحة: ٧]"))
+            assertTrue(clipboard.contains("https://tanzil.net/"))
+        }
+    }
+
+    @Test fun surahIndexFiltersByArabicNumberAndName() {
+        compose.waitUntil(150_000) { compose.onAllNodesWithText("٦٢٣٦").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("استكشاف").performClick()
+        val filter = compose.onNodeWithText("اسم السورة أو رقمها")
+        filter.performTextInput("١١٤")
+        compose.onNodeWithText("الناس").assertIsDisplayed()
+        filter.performTextReplacement("الفاتحة")
+        compose.onNodeWithText("الناس").assertDoesNotExist()
+        compose.onNodeWithText("١").performClick()
+        compose.onNodeWithText("سورة الفاتحة").assertIsDisplayed()
     }
 }

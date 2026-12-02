@@ -50,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -121,11 +123,15 @@ internal fun ReadingPanes(
     }
 }
 
-internal fun Modifier.moveFocusOnTab(focus: FocusManager) = onPreviewKeyEvent { event ->
+internal fun Modifier.moveFocusOnTab(focus: FocusManager, next: FocusRequester? = null) = onPreviewKeyEvent { event ->
     if (event.key != Key.Tab) false
     else {
         if (event.type == KeyEventType.KeyDown) {
-            focus.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+            when {
+                event.isShiftPressed -> focus.moveFocus(FocusDirection.Previous)
+                next != null -> next.requestFocus()
+                else -> focus.moveFocus(FocusDirection.Next)
+            }
         }
         true
     }
@@ -190,6 +196,7 @@ internal fun ReaderScreen(
     val focus = LocalFocusManager.current
     var jump by rememberSaveable { mutableStateOf("") }
     var jumpError by rememberSaveable { mutableStateOf(false) }
+    val jumpFocus = remember { FocusRequester() }
     fun jumpToVerse() {
         val verse = parseNumber(jump)
         jumpError = verse == null || verse !in 1..surah.verseCount
@@ -202,13 +209,13 @@ internal fun ReaderScreen(
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    jump, { jump = it; jumpError = false }, Modifier.weight(1f).moveFocusOnTab(focus),
+                    jump, { jump = it; jumpError = false }, Modifier.weight(1f).moveFocusOnTab(focus, jumpFocus),
                     label = { Text("رقم الآية") }, isError = jumpError, singleLine = true,
                     supportingText = if (jumpError) ({ Text("أدخل رقمًا بين ١ و${arNumber(surah.verseCount)}") }) else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
                     keyboardActions = KeyboardActions(onGo = { jumpToVerse() }),
                 )
-                Button(onClick = ::jumpToVerse) { Text("انتقل") }
+                Button(onClick = ::jumpToVerse, modifier = Modifier.focusRequester(jumpFocus)) { Text("انتقل") }
             }
             LazyColumn(state = list, contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {

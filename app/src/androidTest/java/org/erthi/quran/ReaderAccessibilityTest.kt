@@ -1,6 +1,6 @@
 package org.erthi.quran
 
-import androidx.compose.ui.input.key.Key
+import android.view.KeyEvent
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -11,12 +11,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performKeyInput
-import androidx.compose.ui.test.pressKey
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(androidx.compose.ui.test.ExperimentalTestApi::class)
 class ReaderAccessibilityTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -31,10 +29,11 @@ class ReaderAccessibilityTest {
         val verse = compose.onNodeWithText("رقم الآية")
         verse.performClick()
         verse.assertIsFocused()
-        verse.performKeyInput { pressKey(Key.Tab) }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
         val jump = compose.onNodeWithText("انتقل")
         jump.assertIsFocused()
-        jump.performKeyInput { pressKey(Key.Enter) }
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
         compose.onNodeWithText("أدخل رقمًا بين ١ و٧").assertIsDisplayed()
     }
 }

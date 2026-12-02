@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.TrafficStats
 import android.net.Uri
 import android.provider.MediaStore
+import java.io.FileNotFoundException
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
@@ -45,6 +46,9 @@ class PrivacyFlowTest {
         compose.onNodeWithText("الفاتحة").performClick()
         val save = compose.onNodeWithContentDescription("حفظ الآية ٢")
         if (compose.onAllNodes(hasContentDescription("حفظ الآية ٢")).fetchSemanticsNodes().isNotEmpty()) save.performClick()
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(hasContentDescription("إزالة حفظ الآية ٢")).fetchSemanticsNodes().isNotEmpty()
+        }
         val back = hasContentDescription("رجوع")
         if (compose.onAllNodes(back).fetchSemanticsNodes().isNotEmpty()) compose.onNode(back).performClick()
         compose.onNodeWithText("الإعدادات").performClick()
@@ -135,7 +139,12 @@ class PrivacyFlowTest {
         val resolver = InstrumentationRegistry.getInstrumentation().targetContext.contentResolver
         var text = ""
         compose.waitUntil(30_000) {
-            text = resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            text = try {
+                resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            } catch (_: FileNotFoundException) {
+                // MediaStore may publish the row before the asynchronous writer creates the file.
+                ""
+            }
             ready(text)
         }
         return text

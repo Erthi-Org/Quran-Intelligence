@@ -92,6 +92,15 @@ class CorpusTest {
         assertTrue(index.search("ــِ", SearchMode.NORMALIZED).isEmpty())
     }
 
+    @Test fun tokenizerPreservesWhitespaceAndNormalizationRules() {
+        val sample = "هُدًى\t۞\u00A0ٱلْحَقّ\u2009إِيمَان"
+        val tokens = ArabicText.tokens(sample)
+        assertEquals(listOf("هُدًى", "ٱلْحَقّ", "إِيمَان"), tokens.map { it.text })
+        assertEquals(listOf("هدي", "الحق", "ايمان"), tokens.map { it.normalized })
+        assertEquals(listOf(1, 2, 3), tokens.map { it.position })
+        assertEquals(ArabicText.mapped(sample).text, ArabicText.normalize(sample))
+    }
+
     private fun load(verses: ByteArray = asset("verses.txt")) =
         VerifiedCorpus.load(asset("source.properties"), asset("surahs.tsv"), verses)
 }

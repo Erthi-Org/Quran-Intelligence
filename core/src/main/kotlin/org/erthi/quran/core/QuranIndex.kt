@@ -10,15 +10,36 @@ data class Distribution(val surah: Surah, val occurrences: Int)
 object ArabicText {
     const val TOKEN_RULE = "whitespace-letters-v1"
     const val NORMALIZATION_RULE = "arabic-search-v1"
-    private val tokenPattern = Regex("[^\\s\\p{Z}]+")
+    fun tokens(text: String): List<Token> = buildList {
+        var start = 0
+        var hasLetterOrDigit = false
+        fun appendToken(end: Int) {
+            if (hasLetterOrDigit) {
+                val word = text.substring(start, end)
+                add(Token(size + 1, word, normalize(word)))
+            }
+        }
+        text.forEachIndexed { index, char ->
+            if (char in '\t'..'\r' || Character.isSpaceChar(char)) {
+                appendToken(index)
+                start = index + 1
+                hasLetterOrDigit = false
+            } else if (!hasLetterOrDigit && char.isLetterOrDigit()) {
+                hasLetterOrDigit = true
+            }
+        }
+        appendToken(text.length)
+    }
 
-    fun tokens(text: String): List<Token> = tokenPattern.findAll(text)
-        .map { it.value }
-        .filter { it.any { char -> char.isLetterOrDigit() } }
-        .mapIndexed { index, word -> Token(index + 1, word, normalize(word)) }
-        .toList()
-
-    fun normalize(text: String): String = mapped(text).text
+    fun normalize(text: String): String = buildString(text.length) {
+        text.forEach { char ->
+            when {
+                char.isIgnoredInSearch() -> Unit
+                char.isWhitespace() -> if (lastOrNull() != ' ') append(' ') else Unit
+                else -> append(char.foldSearchLetter())
+            }
+        }
+    }
 
     internal data class Mapped(val text: String, val starts: IntArray, val ends: IntArray)
 
@@ -28,8 +49,7 @@ object ArabicText {
         val ends = mutableListOf<Int>()
         original.forEachIndexed { index, char ->
             when {
-                char == '\u0640' || char in '\u06D6'..'\u06ED' ||
-                    char.category in combiningMarks -> {
+                char.isIgnoredInSearch() -> {
                     if (ends.isNotEmpty()) ends[ends.lastIndex] = index + 1
                 }
                 char.isWhitespace() -> {
@@ -41,11 +61,7 @@ object ArabicText {
                     }
                 }
                 else -> {
-                    normalized.append(when (char) {
-                        'أ', 'إ', 'آ', 'ٱ' -> 'ا'
-                        'ى' -> 'ي'
-                        else -> char
-                    })
+                    normalized.append(char.foldSearchLetter())
                     starts.add(index)
                     ends.add(index + 1)
                 }
@@ -56,6 +72,15 @@ object ArabicText {
 
     internal fun isWordCharacter(char: Char?) =
         char != null && (char.isLetterOrDigit() || char.category in combiningMarks)
+
+    private fun Char.isIgnoredInSearch() =
+        this == '\u0640' || this in '\u06D6'..'\u06ED' || category in combiningMarks
+
+    private fun Char.foldSearchLetter() = when (this) {
+        'أ', 'إ', 'آ', 'ٱ' -> 'ا'
+        'ى' -> 'ي'
+        else -> this
+    }
 
     private val combiningMarks = setOf(
         CharCategory.NON_SPACING_MARK,

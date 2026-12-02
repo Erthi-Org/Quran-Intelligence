@@ -2,7 +2,9 @@ package org.erthi.quran.core
 
 enum class SearchMode { EXACT, NORMALIZED }
 data class TextSpan(val start: Int, val endExclusive: Int)
-data class SearchHit(val ayah: Ayah, val spans: List<TextSpan>)
+data class SearchHit(val ayah: Ayah, val spans: List<TextSpan>, val mode: SearchMode)
+
+const val SEARCH_QUERY_LIMIT = 512
 data class Token(val position: Int, val text: String, val normalized: String)
 data class Counts(val surahs: Int, val verses: Int, val words: Int, val letters: Int)
 data class Distribution(val surah: Surah, val occurrences: Int)
@@ -106,6 +108,7 @@ class QuranIndex(val corpus: VerifiedCorpus) {
         surahCounts.values.sumOf { it.words }, surahCounts.values.sumOf { it.letters })
 
     fun search(query: String, mode: SearchMode): List<SearchHit> {
+        if (query.length > SEARCH_QUERY_LIMIT) return emptyList()
         val needle = (if (mode == SearchMode.NORMALIZED) ArabicText.normalize(query) else query).trim()
         if (needle.isEmpty()) return emptyList()
         return corpus.ayahs.mapNotNull { ayah ->
@@ -115,7 +118,7 @@ class QuranIndex(val corpus: VerifiedCorpus) {
                     mapped.starts[span.start], mapped.ends[span.endExclusive - 1]
                 )
             }
-            spans.takeIf { it.isNotEmpty() }?.let { SearchHit(ayah, it) }
+            spans.takeIf { it.isNotEmpty() }?.let { SearchHit(ayah, it, mode) }
         }
     }
 

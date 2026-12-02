@@ -26,7 +26,10 @@ class ReaderFlowTest {
         compose.onNodeWithText("ابحث في القرآن الكريم").performTextInput("بسم")
         compose.onNodeWithContentDescription("فتح البحث").performClick()
         compose.waitUntil(40_000) { compose.onAllNodesWithText("٣ آية مطابقة").fetchSemanticsNodes().isNotEmpty() }
+        val clickStart = android.os.SystemClock.elapsedRealtime()
         compose.onNodeWithText("الفاتحة · الآية ١").performClick()
+        compose.onNodeWithText("الآية ١").assertIsDisplayed()
+        println("ERTHI_NAVIGATION_WITH_COMPOSE_SYNC_MS=${android.os.SystemClock.elapsedRealtime() - clickStart}")
         val savedLabel = "إزالة حفظ الآية ١"
         if (compose.onAllNodes(hasContentDescription(savedLabel)).fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription(savedLabel).performClick()

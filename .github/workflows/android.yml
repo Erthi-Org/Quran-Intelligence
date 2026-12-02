@@ -17,6 +17,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
         with:
           distribution: temurin
@@ -25,23 +26,42 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - name: Build and verify
-        run: ./gradlew --no-daemon --dependency-verification strict :core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
-      - name: Check packaged permissions and Room schema
+        run: ./gradlew --no-daemon --dependency-verification strict -I tools/runtime-inventory.init.gradle :core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:runtimeInventory
+      - name: Verify corpus, permissions, licenses and build identity
         shell: bash
         run: |
           set -euo pipefail
-          app_permissions="$("$ANDROID_HOME/build-tools/35.0.0/aapt2" dump permissions app/build/outputs/apk/debug/app-debug.apk)"
-          printf '%s\n' "$app_permissions"
-          if printf '%s\n' "$app_permissions" | grep -E 'uses-permission[^:]*:' | grep -v 'org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'; then
-            exit 1
-          fi
+          mkdir -p build/evidence
+          debug=app/build/outputs/apk/debug/app-debug.apk
+          release=app/build/outputs/apk/release/app-release-unsigned.apk
+          curl -fsSL --retry 2 'https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&agree=true' -o "$RUNNER_TEMP/tanzil-uthmani.txt"
+          python3 tools/audit_corpus.py "$RUNNER_TEMP/tanzil-uthmani.txt" "$debug" "$release" | tee build/evidence/corpus.json
+          tools/check_apk_permissions.sh "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$debug" "$release" | tee build/evidence/permissions.txt
+          git rev-parse HEAD > build/evidence/source-sha.txt
+          sha256sum "$debug" "$release" > build/evidence/apks.sha256
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$debug" > build/evidence/debug-badging.txt
+          python3 tools/inventory_licenses.py app/build/reports/runtime-inventory.tsv "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" > build/evidence/runtime-licenses.tsv
           test -z "$(git status --porcelain -- app/schemas)"
+      - name: Scan commit history for secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/evidence
+          cd "$RUNNER_TEMP"
+          archive=gitleaks_8.30.1_linux_x64.tar.gz
+          curl -fsSL --retry 2 "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/$archive" -o "$archive"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $archive" | sha256sum -c -
+          tar -xzf "$archive" gitleaks
+          ./gitleaks git "$GITHUB_WORKSPACE" --redact --report-format json --report-path "$GITHUB_WORKSPACE/build/evidence/secrets.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: android-build-evidence
           path: |
             app/build/outputs/apk/debug/
+            app/build/outputs/apk/release/
+            app/build/reports/runtime-inventory.tsv
+            build/evidence/
             core/build/reports/tests/
             app/build/reports/lint-results-debug.*
           if-no-files-found: warn
@@ -54,7 +74,7 @@ jobs:
       matrix:
         include:
           - profile: pixel_4
-            api: 30
+            api: 29
           - profile: pixel_tablet
             api: 36
     steps:

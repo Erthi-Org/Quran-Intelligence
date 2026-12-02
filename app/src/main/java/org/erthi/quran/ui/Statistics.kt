@@ -21,6 +21,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,9 @@ import org.erthi.quran.core.ArabicText
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.CorpusSource
 import org.erthi.quran.core.Counts
+import org.erthi.quran.core.Distribution
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.erthi.quran.core.QuranIndex
 import org.erthi.quran.core.SearchMode
 import org.erthi.quran.core.Surah
@@ -56,9 +60,7 @@ internal fun StatisticsScreen(
     var submitted by rememberSaveable { mutableStateOf("") }
     var frequencyMode by rememberSaveable(mode) { mutableStateOf(mode) }
     val valid = isSingleWord(submitted)
-    val distribution = remember(index, submitted, frequencyMode) {
-        if (valid) index.frequency(submitted, frequencyMode) else emptyList()
-    }
+    val distribution = wordDistribution(index, submitted, frequencyMode, valid && frequency)
     ReadingWidth {
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
@@ -81,12 +83,15 @@ internal fun StatisticsScreen(
                         SearchModes(frequencyMode) { frequencyMode = it }
                         OutlinedButton(onClick = { submitted = word.trim() }, enabled = word.isNotBlank()) { Text("احسب التكرار") }
                         if (submitted.isNotEmpty()) {
-                            Text(if (!valid) "أدخل كلمة واحدة" else
-                                "«$submitted» · ${arNumber(distribution.sumOf { it.occurrences })} موضعًا · ${modeName(frequencyMode)}")
+                            Text(when {
+                                !valid -> "أدخل كلمة واحدة"
+                                distribution == null -> "جارٍ حساب التكرار"
+                                else -> "«$submitted» · ${arNumber(distribution.sumOf { it.occurrences })} موضعًا · ${modeName(frequencyMode)}"
+                            })
                         }
                     }
                 }
-                items(distribution, key = { it.surah.id }) {
+                items(distribution.orEmpty(), key = { it.surah.id }) {
                     ListItem(headlineContent = { Text(it.surah.name) }, trailingContent = { Text(arNumber(it.occurrences)) })
                 }
             } else {
@@ -122,15 +127,14 @@ internal fun ComparisonScreen(index: QuranIndex, searchMode: SearchMode) {
     val countsA = index.counts(first)
     val countsB = index.counts(second)
     val bothWords = byWord && isSingleWord(firstWord.trim()) && isSingleWord(secondWord.trim())
-    val firstDistribution = remember(index, firstWord, frequencyMode, bothWords) {
-        if (bothWords) index.frequency(firstWord, frequencyMode).associate { it.surah.id to it.occurrences } else emptyMap()
-    }
-    val secondDistribution = remember(index, secondWord, frequencyMode, bothWords) {
-        if (bothWords) index.frequency(secondWord, frequencyMode).associate { it.surah.id to it.occurrences } else emptyMap()
-    }
+    val firstResult = wordDistribution(index, firstWord, frequencyMode, bothWords)
+    val secondResult = wordDistribution(index, secondWord, frequencyMode, bothWords)
+    val wordsReady = bothWords && firstResult != null && secondResult != null
+    val firstDistribution = remember(firstResult) { firstResult.orEmpty().associate { it.surah.id to it.occurrences } }
+    val secondDistribution = remember(secondResult) { secondResult.orEmpty().associate { it.surah.id to it.occurrences } }
     val differences = index.corpus.surahs.filter { it.id in firstDistribution || it.id in secondDistribution }
     val method = "$WordMethod\n$LetterMethod\n$NormalizeMethod\n${index.corpus.source.basmala}"
-    val report = if (!byWord || bothWords) buildString {
+    val report = if (!byWord || wordsReady) buildString {
         appendLine("إرثي — المقارنات القرآنية")
         appendLine(sourceSummary(index.corpus.source))
         appendLine(index.corpus.source.license)
@@ -163,7 +167,8 @@ internal fun ComparisonScreen(index: QuranIndex, searchMode: SearchMode) {
                         OutlinedTextField(secondWord, { secondWord = it }, Modifier.fillMaxWidth(),
                             label = { Text("الكلمة الثانية") }, singleLine = true)
                         SearchModes(frequencyMode) { frequencyMode = it }
-                        if (bothWords) Text("المجموع · ${arNumber(firstDistribution.values.sum())} / ${arNumber(secondDistribution.values.sum())}")
+                        if (bothWords && !wordsReady) Text("جارٍ حساب التكرار")
+                        if (wordsReady) Text("المجموع · ${arNumber(firstDistribution.values.sum())} / ${arNumber(secondDistribution.values.sum())}")
                     } else {
                         SurahPicker("السورة الأولى", surahA, index.corpus.surahs) { first = it }
                         Text(countsA.summary())
@@ -171,16 +176,25 @@ internal fun ComparisonScreen(index: QuranIndex, searchMode: SearchMode) {
                         Text(countsB.summary())
                         Text("الأولى ناقص الثانية · " + countDifference(countsA, countsB))
                     }
-                    if (report.isNotBlank()) SaveTextButton("تصدير التقرير", "erthi-comparison.txt", report)
+                    if (report.isNotBlank()) SaveTextButton("تصدير التقرير", "مقارنات-إرثي.txt", report)
                 }
             }
-            if (byWord && bothWords) items(differences, key = { it.id }) {
+            if (byWord && wordsReady) items(differences, key = { it.id }) {
                 ListItem(headlineContent = { Text(it.name) }, trailingContent = {
                     Text("${arNumber(firstDistribution[it.id] ?: 0)} / ${arNumber(secondDistribution[it.id] ?: 0)}")
                 })
             }
         }
     }
+}
+
+@Composable
+private fun wordDistribution(index: QuranIndex, word: String, mode: SearchMode, enabled: Boolean): List<Distribution>? {
+    var result by remember(index, word, mode, enabled) { mutableStateOf<List<Distribution>?>(null) }
+    LaunchedEffect(index, word, mode, enabled) {
+        if (enabled) result = withContext(Dispatchers.Default) { index.frequency(word, mode) }
+    }
+    return result
 }
 
 private fun countDifference(a: Counts, b: Counts) =

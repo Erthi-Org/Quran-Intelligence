@@ -8,6 +8,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -46,8 +48,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -68,7 +80,56 @@ import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.QuranIndex
 import org.erthi.quran.core.SearchHit
 import org.erthi.quran.core.SearchMode
+import org.erthi.quran.core.SEARCH_QUERY_LIMIT
 import org.erthi.quran.data.BookmarkRow
+
+internal const val SearchLimitMessage = "الحد الأقصى للاستعلام ٥١٢ وحدة نصية"
+
+@Composable
+internal fun ReadingPanes(
+    index: QuranIndex,
+    settings: org.erthi.quran.data.UserSettings,
+    bookmarks: Set<AyahRef>,
+    onBookmark: (AyahRef, Boolean) -> Unit,
+    onNavigate: (AyahRef) -> Unit,
+    hint: String,
+    list: @Composable ((AyahRef) -> Unit) -> Unit,
+) {
+    var surah by rememberSaveable { mutableStateOf(0) }
+    var verse by rememberSaveable { mutableStateOf(0) }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val minimumWidth = (710 * LocalDensity.current.fontScale.coerceIn(1f, 1.7f)).dp
+        if (maxWidth < minimumWidth || maxHeight < 340.dp) {
+            list(onNavigate)
+        } else {
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(0.43f)) { list { surah = it.surah; verse = it.verse } }
+                VerticalDivider()
+                Column(Modifier.weight(0.57f).fillMaxSize()) {
+                    val selected = index.corpus.surahs.getOrNull(surah - 1)
+                    if (selected == null) Text(hint, Modifier.padding(24.dp))
+                    else {
+                        Text("سورة ${selected.name}", Modifier.padding(16.dp).semantics { heading() },
+                            style = MaterialTheme.typography.titleLarge)
+                        androidx.compose.runtime.key(surah, verse) {
+                            ReaderScreen(index, AyahRef(surah, verse), settings.readerScale, bookmarks, onBookmark)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+internal fun Modifier.moveFocusOnTab(focus: FocusManager) = onPreviewKeyEvent { event ->
+    if (event.key != Key.Tab) false
+    else {
+        if (event.type == KeyEventType.KeyDown) {
+            focus.moveFocus(if (event.isShiftPressed) FocusDirection.Previous else FocusDirection.Next)
+        }
+        true
+    }
+}
 
 internal val ScreenPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
 
@@ -82,6 +143,7 @@ internal fun ReadingWidth(content: @Composable () -> Unit) {
 @Composable
 internal fun SurahIndexScreen(index: QuranIndex, onRead: (AyahRef) -> Unit) {
     var filter by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
     val matches = remember(index, filter) {
         val term = ArabicText.normalize(filter).trim()
         val number = parseNumber(term)
@@ -89,7 +151,7 @@ internal fun SurahIndexScreen(index: QuranIndex, onRead: (AyahRef) -> Unit) {
     }
     ReadingWidth {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            OutlinedTextField(filter, { filter = it }, modifier = Modifier.fillMaxWidth(),
+            OutlinedTextField(filter, { filter = it }, modifier = Modifier.fillMaxWidth().moveFocusOnTab(focus),
                 label = { Text("اسم السورة أو رقمها") }, singleLine = true,
                 leadingIcon = { Icon(Icons.Outlined.Search, null) })
             LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,7 +202,7 @@ internal fun ReaderScreen(
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
-                    jump, { jump = it; jumpError = false }, Modifier.weight(1f),
+                    jump, { jump = it; jumpError = false }, Modifier.weight(1f).moveFocusOnTab(focus),
                     label = { Text("رقم الآية") }, isError = jumpError, singleLine = true,
                     supportingText = if (jumpError) ({ Text("أدخل رقمًا بين ١ و${arNumber(surah.verseCount)}") }) else null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
@@ -163,13 +225,13 @@ internal fun ReaderScreen(
                         ),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+                            Text("الآية ${arNumber(ayah.ref.verse)}", Modifier.semantics { heading() },
+                                color = MaterialTheme.colorScheme.secondary)
                             SelectionContainer {
                                 Text(ayah.text, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
                                     fontFamily = Amiri, fontSize = (29 * scale).sp, lineHeight = (48 * scale).sp)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("الآية ${arNumber(ayah.ref.verse)}", Modifier.weight(1f),
-                                    color = MaterialTheme.colorScheme.secondary)
                                 IconButton(onClick = {
                                     copyText(context, "الآية", "${ayah.text}\n[${surah.name}: ${arNumber(ayah.ref.verse)}]\nTanzil Project · https://tanzil.net/")
                                 }) { Icon(Icons.Outlined.ContentCopy, "نسخ الآية ${arNumber(ayah.ref.verse)} مع المرجع") }
@@ -227,9 +289,11 @@ internal fun SearchScreen(
 ) {
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var submitted by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
-    var hits by remember(submitted, mode) { mutableStateOf<List<SearchHit>?>(null) }
+    var hits by remember(index, submitted, mode) { mutableStateOf<List<SearchHit>?>(null) }
     val focus = LocalFocusManager.current
+    val queryTooLong = query.length > SEARCH_QUERY_LIMIT
     fun submit() {
+        if (queryTooLong) return
         submitted = query.trim()
         focus.clearFocus()
     }
@@ -238,9 +302,10 @@ internal fun SearchScreen(
     }
     ReadingWidth {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
-                label = { Text("كلمة أو عبارة") }, singleLine = true,
-                leadingIcon = { IconButton(onClick = ::submit) { Icon(Icons.Outlined.Search, "بحث") } },
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().moveFocusOnTab(focus),
+                label = { Text("كلمة أو عبارة") }, singleLine = true, isError = queryTooLong,
+                supportingText = if (queryTooLong) ({ Text(SearchLimitMessage) }) else null,
+                leadingIcon = { IconButton(onClick = ::submit, enabled = !queryTooLong) { Icon(Icons.Outlined.Search, "بحث") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submit() }))
             SearchModes(mode, onMode)

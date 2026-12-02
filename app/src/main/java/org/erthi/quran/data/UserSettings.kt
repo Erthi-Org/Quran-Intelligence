@@ -1,6 +1,7 @@
 package org.erthi.quran.data
 
 import android.content.Context
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -19,7 +20,10 @@ data class UserSettings(
     val searchMode: SearchMode = SearchMode.NORMALIZED,
 )
 
-private val Context.settings by preferencesDataStore("user_settings")
+private val Context.settings by preferencesDataStore(
+    name = "user_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+)
 
 class SettingsRepository(context: Context) {
     private val storage = context.settings

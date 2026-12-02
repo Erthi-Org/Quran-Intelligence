@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -67,6 +68,8 @@ internal fun Home(
     onRead: (AyahRef) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    val focus = LocalFocusManager.current
+    val queryTooLong = query.length > org.erthi.quran.core.SEARCH_QUERY_LIMIT
     val index = (state as? CorpusState.Ready)?.index
     val shape = RoundedCornerShape(22.dp)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -100,14 +103,15 @@ internal fun Home(
                     border = BorderStroke(1.dp, Gold),
                 ) {
                     OutlinedTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true,
-                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(32.dp),
+                        value = query, onValueChange = { query = it }, singleLine = true, isError = queryTooLong,
+                        supportingText = if (queryTooLong) ({ Text(SearchLimitMessage) }) else null,
+                        modifier = Modifier.fillMaxWidth().moveFocusOnTab(focus), shape = RoundedCornerShape(32.dp),
                         label = { Text("ابحث في القرآن الكريم") },
                         leadingIcon = {
-                            IconButton(onClick = { onSearch(query) }) { Icon(Icons.Outlined.Search, "فتح البحث") }
+                            IconButton(onClick = { onSearch(query) }, enabled = !queryTooLong) { Icon(Icons.Outlined.Search, "فتح البحث") }
                         },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+                        keyboardActions = KeyboardActions(onSearch = { if (!queryTooLong) onSearch(query) }),
                     )
                 }
             }
@@ -171,7 +175,7 @@ internal fun Home(
 @Composable
 private fun HomePair(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth >= 310.dp && LocalDensity.current.fontScale < 1.30f) {
+        if (maxWidth >= (310 * LocalDensity.current.fontScale).dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 first(Modifier.weight(1f))
                 second(Modifier.weight(1f))

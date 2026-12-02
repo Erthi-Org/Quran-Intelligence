@@ -101,6 +101,24 @@ class CorpusTest {
         assertEquals(ArabicText.mapped(sample).text, ArabicText.normalize(sample))
     }
 
+    @Test fun queryBoundariesAndPublisherBasmalaRemainStable() {
+        val index = QuranIndex(load())
+        assertTrue(index.search("", SearchMode.NORMALIZED).isEmpty())
+        assertTrue(index.search("\u0000\uFFFD", SearchMode.EXACT).isEmpty())
+        assertTrue(index.search("ب".repeat(SEARCH_QUERY_LIMIT + 1), SearchMode.NORMALIZED).isEmpty())
+        val first = requireNotNull(index.ayah(AyahRef(1, 1)))
+        val phrase = index.search(first.text, SearchMode.EXACT)
+        assertTrue(phrase.any { it.ayah == first && it.mode == SearchMode.EXACT })
+        assertTrue(phrase.none { it.ayah.ref == AyahRef(2, 1) })
+        val normalized = index.search("بسم  الله", SearchMode.NORMALIZED)
+        assertTrue(normalized.any { it.ayah.ref == AyahRef(1, 1) })
+        assertTrue(normalized.any { it.ayah.ref == AyahRef(27, 30) })
+        assertTrue(normalized.none { it.ayah.ref == AyahRef(9, 1) })
+        assertEquals(286, index.counts(2).verses)
+        assertEquals(6117, index.counts(2).words)
+        assertEquals(80, index.counts(114).letters)
+    }
+
     private fun load(verses: ByteArray = asset("verses.txt")) =
         VerifiedCorpus.load(asset("source.properties"), asset("surahs.tsv"), verses)
 }

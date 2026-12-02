@@ -105,6 +105,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
             restoreState = true
         }
     }
+    val saved = remember(bookmarks) { bookmarks.map { AyahRef(it.surahId, it.ayahNumber) }.toSet() }
     val activeIndex = (corpus as? CorpusState.Ready)?.index
     val title = if (entry?.destination?.route == "reader/{surah}/{verse}") {
         val id = entry?.arguments?.getInt("surah")
@@ -179,7 +180,8 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                     }
                     composable(Tab.EXPLORE.route) {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
-                            SurahIndexScreen(index, ::reader)
+                            ReadingPanes(index, settings, saved, model::bookmark, ::reader,
+                                "اختر سورةً لعرضها هنا") { open -> SurahIndexScreen(index, open) }
                         }
                     }
                     composable(Tab.BOOKMARKS.route) {
@@ -192,8 +194,11 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                     }
                     composable("search?query={query}", arguments = listOf(navArgument("query") { defaultValue = "" })) { route ->
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
-                            SearchScreen(index, route.arguments?.getString("query").orEmpty(), settings.searchMode,
-                                model::changeSearchMode, ::reader)
+                            ReadingPanes(index, settings, saved, model::bookmark, ::reader,
+                                "اختر نتيجةً لعرض الآية هنا") { open ->
+                                SearchScreen(index, route.arguments?.getString("query").orEmpty(), settings.searchMode,
+                                    model::changeSearchMode, open)
+                            }
                         }
                     }
                     composable("reader/{surah}/{verse}", arguments = listOf(
@@ -203,7 +208,6 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             val id = route.arguments?.getInt("surah") ?: 0
                             val verse = route.arguments?.getInt("verse") ?: 0
-                            val saved = remember(bookmarks) { bookmarks.map { AyahRef(it.surahId, it.ayahNumber) }.toSet() }
                             ReaderScreen(index, AyahRef(id, verse), settings.readerScale, saved, model::bookmark)
                         }
                     }

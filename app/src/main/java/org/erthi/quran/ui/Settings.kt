@@ -1,6 +1,6 @@
 package org.erthi.quran.ui
 
-import android.widget.Toast
+import android.content.ActivityNotFoundException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,7 +85,7 @@ internal fun SettingsScreen(settings: UserSettings, model: QuranViewModel, onSou
                                 appendLine("${it.surahId},${it.ayahNumber},${java.time.Instant.ofEpochMilli(it.createdAt)}")
                             }
                         }
-                        SaveTextButton("تصدير المحفوظات", "erthi-bookmarks.csv", report, "text/csv")
+                        SaveTextButton("تصدير المحفوظات", "محفوظات-إرثي.csv", report, "text/csv")
                     }
                     OutlinedButton(onClick = { confirm = true }) { Text("حذف المحفوظات والتفضيلات") }
                 }
@@ -103,17 +105,32 @@ internal fun SaveTextButton(label: String, filename: String, data: String, mime:
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var snapshot by rememberSaveable { mutableStateOf<String?>(null) }
+    var status by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
         val text = snapshot
         snapshot = null
         if (uri != null && text != null) scope.launch {
             val saved = withContext(Dispatchers.IO) {
                 runCatching {
-                    requireNotNull(context.contentResolver.openOutputStream(uri)).use { it.write(text.toByteArray()) }
+                    requireNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(text.toByteArray(Charsets.UTF_8)) }
                 }.isSuccess
             }
-            Toast.makeText(context, if (saved) "تم التصدير" else "تعذّر التصدير", Toast.LENGTH_SHORT).show()
+            status = if (saved) "تم التصدير" else "تعذّر التصدير"
         }
     }
-    OutlinedButton(onClick = { snapshot = data; launcher.launch(filename) }) { Text(label) }
+    Column {
+        OutlinedButton(enabled = snapshot == null, onClick = {
+            status = null
+            snapshot = data
+            try {
+                launcher.launch(filename)
+            } catch (_: ActivityNotFoundException) {
+                snapshot = null
+                status = "منتقي الملفات غير متاح"
+            }
+        }) { Text(label) }
+        status?.let { message ->
+            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
+    }
 }

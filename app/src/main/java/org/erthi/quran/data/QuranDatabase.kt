@@ -74,6 +74,7 @@ data class BookmarkRow(val surahId: Int, val ayahNumber: Int, val createdAt: Lon
 @Dao
 interface CorpusDao {
     @Query("SELECT * FROM CorpusSourceRow LIMIT 1") suspend fun source(): CorpusSourceRow?
+    @Query("SELECT * FROM AyahRow ORDER BY surahId, number") suspend fun versesInOrder(): List<AyahRow>
     @Query("SELECT count(*) FROM AyahRow") suspend fun verseCount(): Int
     @Query("SELECT count(*) FROM SurahRow") suspend fun surahCount(): Int
     @Query("SELECT count(*) FROM TokenRow") suspend fun tokenCount(): Int

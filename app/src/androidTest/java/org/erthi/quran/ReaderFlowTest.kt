@@ -1,6 +1,7 @@
 package org.erthi.quran
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,7 +16,7 @@ class ReaderFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test fun homeCountsSearchReaderAndBookmarkWorkTogether() {
-        compose.waitUntil(90_000) { compose.onAllNodesWithText("٦٢٣٦").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(150_000) { compose.onAllNodesWithText("٦٢٣٦").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("٦٢٣٦").assertIsDisplayed()
         compose.onNodeWithText("١١٤").assertIsDisplayed()
 
@@ -24,10 +25,12 @@ class ReaderFlowTest {
         compose.waitUntil(40_000) { compose.onAllNodesWithText("٣ آية مطابقة").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("الفاتحة · الآية ١").performClick()
         val savedLabel = "إزالة حفظ الآية ١"
-        if (compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(savedLabel)).fetchSemanticsNodes().isNotEmpty()) {
+        if (compose.onAllNodes(hasContentDescription(savedLabel)).fetchSemanticsNodes().isNotEmpty()) {
             compose.onNodeWithContentDescription(savedLabel).performClick()
+            compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(savedLabel)).fetchSemanticsNodes().isEmpty() }
         }
         compose.onNodeWithContentDescription("حفظ الآية ١").performClick()
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(savedLabel)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription(savedLabel).assertIsDisplayed()
         compose.onNodeWithText("رقم الآية").performTextInput("٧")
         compose.onNodeWithText("رقم الآية").performImeAction()

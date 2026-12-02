@@ -5,9 +5,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -35,25 +41,34 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val mutableMessage = MutableStateFlow<String?>(null)
     val message = mutableMessage.asStateFlow()
     val preferences = settings.values.stateIn(viewModelScope, SharingStarted.Eagerly, UserSettings())
-    val bookmarks = database.bookmarks().observe()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val bookmarks = corpus.map { it !is CorpusState.Loading }.distinctUntilChanged()
+        .flatMapLatest { databaseReady ->
+            if (databaseReady) database.bookmarks().observe() else flowOf(emptyList())
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private var corpusLoad: Job? = null
 
     init { loadCorpus() }
 
-    fun loadCorpus() = viewModelScope.launch {
+    fun loadCorpus() {
+        if (corpusLoad?.isActive == true) return
         mutableCorpus.value = CorpusState.Loading
-        mutableCorpus.value = try {
-            val index = withContext(Dispatchers.IO) {
-                fun asset(name: String) = app.assets.open("corpus/$name").use { it.readBytes() }
-                val verified = VerifiedCorpus.load(asset("source.properties"), asset("surahs.tsv"), asset("verses.txt"))
-                QuranIndex(verified).also { database.install(it) }
+        corpusLoad = viewModelScope.launch {
+            mutableCorpus.value = try {
+                val index = withContext(Dispatchers.IO) {
+                    fun asset(name: String) = app.assets.open("corpus/$name").use { it.readBytes() }
+                    val verified = VerifiedCorpus.load(asset("source.properties"), asset("surahs.tsv"), asset("verses.txt"))
+                    QuranIndex(verified).also { database.install(it) }
+                }
+                CorpusState.Ready(index)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                android.util.Log.e("QuranCorpus", "Local corpus failed verification or installation", error)
+                CorpusState.Unavailable
             }
-            CorpusState.Ready(index)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
-            android.util.Log.e("QuranCorpus", "Local corpus failed verification or installation", error)
-            CorpusState.Unavailable
         }
     }
 
@@ -66,6 +81,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     fun changeAppearance(value: Appearance) = update { settings.setAppearance(value) }
     fun changeSearchMode(value: SearchMode) = update { settings.setMode(value) }
     fun clearPersonalData() = update {
+        corpusLoad?.join()
         database.bookmarks().clear()
         settings.clear()
         mutableMessage.value = "حُذفت المحفوظات والتفضيلات"

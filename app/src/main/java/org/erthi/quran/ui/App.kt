@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
@@ -43,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
@@ -114,6 +117,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 710.dp
+        val tabsPerRow = if (maxWidth < (250 * LocalDensity.current.fontScale).dp) 2 else 4
         val view = LocalView.current
         val light = when (settings.appearance) {
             Appearance.SYSTEM -> !isSystemInDarkTheme()
@@ -139,18 +143,8 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                 )
             },
             bottomBar = {
-                if (!wide && currentTab != null) NavigationBar(containerColor = Emerald, contentColor = Ivory) {
-                    Tab.entries.forEach { tab ->
-                        NavigationBarItem(
-                            selected = currentTab == tab, onClick = { select(tab) },
-                            icon = { Icon(tab.icon, null) }, label = { Text(tab.label, maxLines = 2) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Emerald, selectedTextColor = Ivory,
-                                unselectedIconColor = Ivory, unselectedTextColor = Ivory,
-                                indicatorColor = Gold,
-                            ),
-                        )
-                    }
+                if (!wide && currentTab != null) {
+                    BottomTabs(currentTab, tabsPerRow, ::select)
                 }
             },
         ) { padding ->
@@ -224,6 +218,34 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                     composable("source") {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index -> SourceScreen(index.corpus.source) }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BottomTabs(currentTab: Tab, tabsPerRow: Int, onSelect: (Tab) -> Unit) {
+    val rows = Tab.entries.chunked(tabsPerRow)
+    Column {
+        rows.forEachIndexed { rowIndex, tabs ->
+            NavigationBar(
+                containerColor = Emerald,
+                contentColor = Ivory,
+                windowInsets = if (rowIndex == rows.lastIndex) NavigationBarDefaults.windowInsets else WindowInsets(0, 0, 0, 0),
+            ) {
+                tabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentTab == tab,
+                        onClick = { onSelect(tab) },
+                        icon = { Icon(tab.icon, null) },
+                        label = { Text(tab.label, maxLines = 2) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Emerald, selectedTextColor = Ivory,
+                            unselectedIconColor = Ivory, unselectedTextColor = Ivory,
+                            indicatorColor = Gold,
+                        ),
+                    )
                 }
             }
         }

@@ -61,6 +61,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -232,8 +233,15 @@ internal fun ReaderScreen(
                         ),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-                            Text("الآية ${arNumber(ayah.ref.verse)}", Modifier.semantics { heading() },
-                                color = MaterialTheme.colorScheme.secondary)
+                            val verseLabel = "الآية ${arNumber(ayah.ref.verse)}"
+                            Text(
+                                verseLabel,
+                                Modifier.semantics {
+                                    heading()
+                                    contentDescription = "سورة ${surah.name}، $verseLabel"
+                                },
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
                             SelectionContainer {
                                 Text(ayah.text, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
                                     fontFamily = Amiri, fontSize = (29 * scale).sp, lineHeight = (48 * scale).sp)

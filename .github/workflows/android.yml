@@ -34,7 +34,7 @@ jobs:
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
       - name: Build and verify
-        run: ./gradlew --no-daemon --dependency-verification strict -I tools/runtime-inventory.init.gradle :core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:runtimeInventory
+        run: ./gradlew --no-daemon --continue --dependency-verification strict -I tools/runtime-inventory.init.gradle :core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:runtimeInventory
       - name: Verify corpus, permissions, licenses and build identity
         shell: bash
         run: |
@@ -47,8 +47,15 @@ jobs:
           python3 tools/audit_corpus.py "$RUNNER_TEMP/tanzil-uthmani.txt" "$debug" "$release" | tee build/evidence/corpus.json
           tools/check_apk_permissions.sh "$ANDROID_HOME/build-tools/35.0.0/aapt2" "$debug" "$release" | tee build/evidence/permissions.txt
           git rev-parse HEAD > build/evidence/source-sha.txt
-          sha256sum "$debug" "$release" "$android_test" > build/evidence/apks.sha256
+          sha256sum "$debug" "$release" "$android_test" | tee build/evidence/apks.sha256
           "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$debug" > build/evidence/debug-badging.txt
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$apksigner" verify --print-certs "$debug" > build/evidence/debug-signing.txt
+          if "$apksigner" verify "$release"; then
+            echo "The Release APK must be unsigned." >&2
+            exit 1
+          fi
+          printf 'Unsigned Release APK\n' > build/evidence/release-signing.txt
           python3 tools/inventory_licenses.py app/build/reports/runtime-inventory.tsv "${GRADLE_USER_HOME:-$HOME/.gradle}/caches/modules-2/files-2.1" > build/evidence/runtime-licenses.tsv
           test -z "$(git status --porcelain -- app/schemas)"
       - name: Scan commit history for secrets
@@ -74,6 +81,7 @@ jobs:
             app/build/outputs/apk/androidTest/debug/
             app/build/reports/runtime-inventory.tsv
             build/evidence/
+            build/reports/dependency-verification/
             core/build/reports/tests/
             app/build/reports/lint-results-debug.*
           if-no-files-found: warn
@@ -128,4 +136,5 @@ jobs:
           path: |
             app/build/outputs/androidTest-results/
             app/build/reports/androidTests/
+            build/reports/dependency-verification/
           if-no-files-found: warn

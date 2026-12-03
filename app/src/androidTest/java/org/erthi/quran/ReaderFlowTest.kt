@@ -24,11 +24,14 @@ class ReaderFlowTest {
         compose.onNodeWithText("١١٤").assertIsDisplayed()
 
         compose.onNodeWithText("ابحث في القرآن الكريم").performTextInput("بسم")
+        val searchStart = android.os.SystemClock.elapsedRealtime()
         compose.onNodeWithContentDescription("فتح البحث").performClick()
         compose.waitUntil(40_000) { compose.onAllNodesWithText("٣ آية مطابقة").fetchSemanticsNodes().isNotEmpty() }
+        println("ERTHI_FIRST_RESULTS_MS=${android.os.SystemClock.elapsedRealtime() - searchStart}")
         val clickStart = android.os.SystemClock.elapsedRealtime()
         compose.onNodeWithText("الفاتحة · الآية ١").performClick()
         compose.onNodeWithText("الآية ١").assertIsDisplayed()
+        compose.onNodeWithContentDescription("سورة الفاتحة، الآية ١").assertIsDisplayed()
         println("ERTHI_NAVIGATION_WITH_COMPOSE_SYNC_MS=${android.os.SystemClock.elapsedRealtime() - clickStart}")
         val savedLabel = "إزالة حفظ الآية ١"
         if (compose.onAllNodes(hasContentDescription(savedLabel)).fetchSemanticsNodes().isNotEmpty()) {
@@ -48,6 +51,19 @@ class ReaderFlowTest {
             assertTrue(clipboard.contains("[الفاتحة: ٧]"))
             assertTrue(clipboard.contains("https://tanzil.net/"))
         }
+
+        compose.activityRule.scenario.recreate()
+        compose.waitUntil(40_000) { compose.onAllNodesWithText("الآية ٧").fetchSemanticsNodes().isNotEmpty() }
+        repeat(2) {
+            if (compose.onAllNodesWithText("المحفوظات").fetchSemanticsNodes().isEmpty()) {
+                compose.onNodeWithContentDescription("رجوع").performClick()
+            }
+        }
+        compose.onNodeWithText("المحفوظات").performClick()
+        compose.waitUntil(40_000) { compose.onAllNodesWithText("الفاتحة · الآية ١").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("الفاتحة · الآية ١").performClick()
+        compose.onNodeWithContentDescription("سورة الفاتحة، الآية ١").assertIsDisplayed()
+        compose.onNodeWithContentDescription(savedLabel).assertIsDisplayed()
     }
 
     @Test fun surahIndexFiltersByArabicNumberAndName() {

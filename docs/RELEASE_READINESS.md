@@ -2,7 +2,7 @@
 
 **PUBLIC RELEASE — NO-GO**
 
-**MVP ENGINEERING — NO-GO.** يتطلب القبول نجاح GitHub Actions على SHA المرشح وإكمال مصفوفة الوصول على الخدمات والأجهزة المطلوبة.
+**MVP ENGINEERING — NO-GO.** اجتاز المرشح فحص CI ووصل إلى ٩/١٠. يبقى القبول الميداني لخدمات الوصول.
 
 **DATA INTEGRITY — GO للمصدر المثبت.** طابقت البايتات والعد والفهرس الأصل المعتمد.
 
@@ -28,7 +28,15 @@
 
 ## بناء الدفعة الداخلية
 
-الإصدار الداخلي الحالي `0.1.0-dev.3` برقم حزمة 3. يجب أن يعرض أثر `android-build-evidence` في تشغيل SHA المرشح ملف `source-sha.txt` وبصمات `apks.sha256` ودليل توقيع Debug وحالة Release غير الموقّع. يطابق معرّف التطبيق `org.erthi.quran` ومخطط Room 1 الإصدار السابق. [تشغيلات الفرع الرسمية](https://github.com/Erthi-Org/Quran-Intelligence/actions/workflows/android.yml?query=branch%3Afeature%2Fandroid-mvp-foundation)
+الإصدار الداخلي الحالي `0.1.0-dev.3` برقم حزمة 3. نجح التشغيل `47213056054` على `071a67af12f90a2e2a4b9c1979ef887ef8db5841`، وفيه ٨ اختبارات JVM وستة اختبارات Android على كل من هاتف API 29 وتابلت API 36. سجّل Lint صفر أخطاء و١٤ تحذيرًا و٥ تلميحات، وفحص OSV ‏١٢٨ إحداثية تشغيل دون نتائج، ونجح فحص الأسرار والأذونات والتراخيص والنص. يطابق معرّف التطبيق `org.erthi.quran` ومخطط Room 1 الإصدار السابق. [تشغيل المرشح](https://github.com/Erthi-Org/Quran-Intelligence/actions/runs/47213056054)
+
+يحتوي أثر Actions على الحزمتين وAPK الاختبارات وملفات `source-sha.txt` و`apks.sha256` وتقارير الاختبارات. يتطلب التنزيل تسجيل الدخول إلى GitHub. شهادة Debug في CI تختلف عن شهادة البناء المحلي الذي اختُبر به التحديث. [تنزيل الحزم والأدلة](https://github.com/Erthi-Org/Quran-Intelligence/actions/runs/47213056054/artifacts/15778136900)
+
+| حزمة Actions | الحالة | SHA-256 |
+|---|---|---|
+| Debug | موقّعة بمفتاح Android Debug | `0d41577f1bf2cebfaa0b42520f756009f4ff34d349615a26d2b71dac1e735102` |
+| Release | غير موقّعة | `2da5417de36128b7b62869ec73ec1701ca168582ea42e8fe445d93015365d721` |
+| Android Test | موقّعة بمفتاح Android Debug | `56127711611bb15acfaf23f99e132bba8a64e6d1eec24cd8a619be62408cf505` |
 
 يوثق الجدول التالي البناء السابق 0.1.0-dev.2. تظهر بصمات مرشح إعادة تأهيله في `BUILD-PROVENANCE.json` داخل أرشيفه.
 

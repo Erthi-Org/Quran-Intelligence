@@ -1,10 +1,10 @@
 # مصفوفة قبول إرثي 0.1.0-dev.3
 
-المرجع الأول للدفعة هو `ad17121a53276ae05ec10bbe37a97ffa2a14d303`، مع تقرير سابق بحالة ٧/١٠. يشير SHA الاختبار إلى الالتزام الذي بُنيت منه الشيفرة، بينما تضيف التزامات الأدلة اللاحقة وثائق وتقارير. توثق كل خانة نطاق نتيجتها وما بقي خارج الفحص. النتيجة الحالية ٨/١٠ VERIFIED، ومعيار وصول PARTIAL ومعيار CI بانتظار تشغيل ناجح على SHA المرشح.
+المرجع الأول للدفعة هو `ad17121a53276ae05ec10bbe37a97ffa2a14d303`، مع تقرير سابق بحالة ٧/١٠. ارتفعت نتيجة مرشح 0.1.0-dev.3 من ٨/١٠ إلى ٩/١٠ بعد نجاح وظائف GitHub Actions الثلاث على SHA المرشح. بقي `MVP-08` بحالة PARTIAL. [أدلة المرشح](docs/RELEASE_READINESS.md)
 
 يعرّف `VERIFIED` نجاح تعريف القبول بالكامل. تُستخدم كذلك حالات NOT STARTED وPARTIAL وFAILED وBLOCKED.
 
-تعرض الصفوف تعريف القبول والأدلة السابقة التي أثبتته. يحتوي [فهرس الأدلة](docs/evidence/README.md) على موضع تشغيل إعادة التأهيل، وبيئته، وSHA الحزم الثلاث. تظل نسبة الأساس ٨/١٠ إلى حين توفر دليل يغيّر حالة أحد المعايير.
+تعرض الصفوف تعريف القبول والبيئة وSHA الأدلة. يوضح فهرس الأدلة موضع الحزم وتقارير الاختبارات. [فهرس الأدلة](docs/evidence/README.md)
 
 | ID ومتطلب | التنفيذ وتعريف القبول | أمر الاختبار والبيئة | الدليل وSHA | الحالة والمتبقي |
 |---|---|---|---|---|
@@ -17,7 +17,7 @@
 | MVP-07 Bookmarks and Settings | استعادة المحفوظات بعد إعادة فتح Room وتحديث الحزمة، وحفظ التفضيلات واستعادتها بعد إعادة إنشاء النشاط وعملية التطبيق | QuranDatabaseTest وPrivacyFlowTest وpm install -r · API 29 | [الخصوصية والتفضيلات](docs/evidence/dev2/phone-privacy-instrumentation.txt) و[بعد التحديث](docs/evidence/dev2/phone-after-upgrade.txt) · d00cde6 | VERIFIED · ملف Room بقي مطابقًا؛ التثبيت v1 لم يتضمن ملف تفضيلات محفوظًا لاختبار نقله. [دوام الإعدادات بعد إعادة تشغيل العملية](docs/evidence/dev2/phone-preferences-cold-reopen.txt) · [استعادة تفضيلات فاسدة](docs/evidence/dev2/preferences-corruption.txt) |
 | MVP-08 Accessibility and RTL | لوحة المفاتيح وعناوين القراءة والتباين وRTL وحجما الشاشة وTalkBack وSwitch Access عند توفره | ReaderAccessibilityTest وفحص مرئي فعلي · API 29 | [Tab وEnter على المرشح النهائي](docs/evidence/dev2/tablet-final-instrumentation.txt) و[التباين](docs/evidence/dev2/contrast.tsv) و[التابلت عموديًا](docs/evidence/dev2/tablet-portrait-detail.png) و[أفقيًا مع خط ١٤٠٪](docs/evidence/dev2/tablet-landscape-large.png) · c18aae4 وd00cde6 | PARTIAL · يُعرض مرجع السورة والآية في عنوان القارئ. يلزم إثبات إتمام الرحلة بسماع العربية في TalkBack والتحكم باستخدام Switch Access، ومراجعة جهاز قابل للطي وفأرة. [خطة الاختبار](docs/TESTING.md) |
 | MVP-09 Privacy and Local Storage | أذونات ضيقة وتحقق سلوكي للتخزين والتصدير والفشل وحذف التفضيلات والمحفوظات | check_apk_permissions.sh وPrivacyFlowTest · APK وAPI 29 | [الأذونات](docs/evidence/dev2/permissions.txt) و[سلوك الحفظ والتصدير والحذف](docs/evidence/dev2/phone-privacy-instrumentation.txt) · d00cde6 | VERIFIED · استجابة منتقي الملفات التجريبية كتبت إلى MediaStore الحقيقي؛ اختبر مسار النجاح والكتابة الفاشلة، وبقيت عدادات UID صفرًا [قبل الاختبار وبعده](docs/evidence/dev2/phone-privacy-traffic.txt)، وحفظ [منتقي Android الفعلي](docs/evidence/dev2/phone-saf-chooser.png) [تقرير UTF-8](docs/evidence/dev2/saf-comparison-output.txt) |
-| MVP-10 CI, Security and Provenance | بصمات وتبعيات وتراخيص وأسرار وسير عمل ناجح على SHA النهائي | Gradle verification وactionlint وGitleaks وOSV وGitHub Actions | [سجل إصلاح SDK](https://github.com/Erthi-Org/Quran-Intelligence/actions/runs/47211097186) · [التحقق الصارم عند ee2cdcb](https://github.com/Erthi-Org/Quran-Intelligence/actions/runs/47212276874) | PARTIAL · أصبح التشغيل المستضاف متاحًا على الفرع الرسمي. يلزم نجاح البناء والفحوص وهاتف API 29 وتابلت API 36 على SHA المرشح. [تشغيلات الفرع](https://github.com/Erthi-Org/Quran-Intelligence/actions/workflows/android.yml?query=branch%3Afeature%2Fandroid-mvp-foundation) |
+| MVP-10 CI, Security and Provenance | بصمات وتبعيات وتراخيص وأسرار وسير عمل ناجح على SHA النهائي | GitHub Actions مع JDK 17 وGradle strict وLint وGitleaks وOSV وAndroid | `071a67af12f90a2e2a4b9c1979ef887ef8db5841` · [التشغيل](https://github.com/Erthi-Org/Quran-Intelligence/actions/runs/47213056054) · [الحزم](https://github.com/Erthi-Org/Quran-Intelligence/actions/runs/47213056054/artifacts/15778136900) | VERIFIED · نجحت وظيفة البناء والأمن وسلامة النص، وستة اختبارات Android على كل من هاتف API 29 وتابلت API 36. |
 
 ## قرارات الإصدار
 

@@ -163,7 +163,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                 Column {
                     val hasTabs = !wide && currentTab != null
                     if (!keyboardOpen) playback?.let { RecitationBar(model, it, aboveTabs = hasTabs) }
-                    if (!keyboardOpen && !wide && currentTab != null) BottomTabs(currentTab, tabsPerRow, ::select)
+                    if (!wide && currentTab != null) BottomTabs(currentTab, tabsPerRow, ::select)
                 }
             },
         ) { padding ->

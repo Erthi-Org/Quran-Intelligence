@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,7 +67,6 @@ internal fun Home(
     onRetry: () -> Unit,
     onStatistics: () -> Unit,
     onCompare: () -> Unit,
-    onSource: () -> Unit,
     onRead: (AyahRef) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -77,7 +77,7 @@ internal fun Home(
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 1120.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
@@ -86,20 +86,19 @@ internal fun Home(
                 Box(Modifier.fillMaxWidth()) {
                     Lattice(Modifier.matchParentSize(), Gold.copy(alpha = .13f))
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 20.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.app_name_arabic), color = Gold, style = MaterialTheme.typography.displaySmall,
+                            Text(stringResource(R.string.app_name_arabic), color = Gold, style = MaterialTheme.typography.headlineMedium,
                                 modifier = Modifier.semantics { heading() })
-                            Text("البحث والإحصاء والاستكشاف", color = Ivory, style = MaterialTheme.typography.bodyMedium)
                         }
-                        if (LocalDensity.current.fontScale < 1.55f) ArchEmblem(Modifier.size(108.dp))
+                        if (LocalDensity.current.fontScale < 1.55f) ArchEmblem(Modifier.size(58.dp))
                     }
                 }
                 Surface(
-                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 17.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
                     shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(1.dp, Gold),
                 ) {
@@ -116,51 +115,45 @@ internal fun Home(
                     )
                 }
             }
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("استكشف القرآن بالأرقام والمعاني", Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium)
+            Column(Modifier.padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 if (index != null) {
                     HomePair(
                         { CountTile("سورة", index.counts.surahs, Icons.Outlined.Mosque, it) },
                         { CountTile("آية", index.counts.verses, Icons.AutoMirrored.Outlined.MenuBook, it) },
                     )
-                    TextButton(onClick = onSource) {
-                        Icon(Icons.Outlined.Info, null, Modifier.size(19.dp))
-                        Text("  ${index.corpus.source.numbering}")
-                    }
                 } else if (state == CorpusState.Unavailable) {
                     TextButton(onClick = onRetry) { Text("تعذّر التحقق من النص · إعادة المحاولة") }
                 } else Text("جارٍ التحقق من النص المحلي…")
 
                 HomePair(
-                    { FeatureTile("البحث القرآني", "ابحث بالكلمة أو العبارة", Icons.Outlined.Search,
+                    { FeatureTile("البحث القرآني", Icons.Outlined.Search,
                         Color(0xFF1D5265), it) { onSearch("") } },
-                    { FeatureTile("إحصاءات السور", "الآيات والكلمات والحروف", Icons.Outlined.BarChart,
+                    { FeatureTile("إحصاءات القرآن", Icons.Outlined.BarChart,
                         Color(0xFF245641), it, onStatistics) },
                 )
                 HomePair(
-                    { FeatureTile("الكلمات والجذور", "قريبًا", Icons.Outlined.TextFields,
+                    { FeatureTile("الكلمات والجذور", Icons.Outlined.TextFields,
                         Color(0xFF6F4E24), it, null) },
-                    { FeatureTile("المقارنات", "قارن السور وتكرار الكلمات", Icons.Outlined.Balance,
+                    { FeatureTile("المقارنات", Icons.Outlined.Balance,
                         Color(0xFF51416B), it, onCompare) },
                 )
                 index?.corpus?.surahs?.firstOrNull()?.let { surah ->
                     Card(
                         onClick = { onRead(AyahRef(surah.id, 1)) },
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         shape = shape, border = BorderStroke(1.dp, Gold),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                     ) {
                         Box(Modifier.fillMaxWidth()) {
                             Lattice(Modifier.matchParentSize(), Gold.copy(alpha = .18f))
                             Row(
-                                Modifier.fillMaxWidth().padding(16.dp),
+                                Modifier.fillMaxWidth().padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Medallion(Icons.Outlined.Mosque, Emerald)
                                 Column(Modifier.weight(1f)) {
-                                    Text("سورة ${surah.name}", style = MaterialTheme.typography.headlineMedium)
+                                    Text("سورة ${surah.name}", style = MaterialTheme.typography.titleMedium)
                                     Text("${arNumber(surah.verseCount)} آيات")
                                 }
                                 Icon(Icons.Outlined.ChevronLeft, null)
@@ -197,13 +190,13 @@ private fun CountTile(label: String, count: Int, icon: ImageVector, modifier: Mo
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 10.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Medallion(icon, Emerald)
             Column {
-                Text(arNumber(count), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.primary)
+                Text(arNumber(count), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                 Text(label, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -213,7 +206,6 @@ private fun CountTile(label: String, count: Int, icon: ImageVector, modifier: Mo
 @Composable
 private fun FeatureTile(
     title: String,
-    subtitle: String,
     icon: ImageVector,
     color: Color,
     modifier: Modifier,
@@ -229,13 +221,10 @@ private fun FeatureTile(
         shape = shape, colors = colors, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Box(Modifier.fillMaxWidth()) {
             Lattice(Modifier.matchParentSize(), Gold.copy(alpha = .10f))
-            Row(Modifier.fillMaxWidth().padding(10.dp),
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Medallion(icon, color)
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall)
-                }
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
         }
     }

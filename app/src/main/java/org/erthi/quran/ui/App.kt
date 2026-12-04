@@ -80,7 +80,9 @@ private val titles = mapOf(
     "reader/{surah}/{verse}" to "المصحف",
     "statistics" to "إحصاءات القرآن",
     "compare" to "المقارنات",
-    "source" to "مصدر النص ومنهج العد",
+    "source" to "المصدر وطريقة الحساب",
+    "about" to "عنّا",
+    "contact" to "تواصل معنا",
     "explore" to "فهرس السور",
     "bookmarks" to "المحفوظات",
     "settings" to "الإعدادات",
@@ -171,7 +173,6 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                             corpus, onSearch = ::search, onRetry = { model.loadCorpus() },
                             onStatistics = { nav.navigate("statistics") },
                             onCompare = { nav.navigate("compare") },
-                            onSource = { nav.navigate("source") },
                             onRead = { reader(it) },
                         )
                     }
@@ -187,8 +188,14 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                         }
                     }
                     composable(Tab.SETTINGS.route) {
-                        SettingsScreen(settings, model, onSource = { nav.navigate("source") })
+                        SettingsScreen(settings, model,
+                            onSource = { nav.navigate("source") },
+                            onAbout = { nav.navigate("about") },
+                            onContact = { nav.navigate("contact") },
+                        )
                     }
+                    composable("about") { AboutScreen { nav.navigate("contact") } }
+                    composable("contact") { ContactScreen() }
                     composable("search?query={query}", arguments = listOf(navArgument("query") { defaultValue = "" })) { route ->
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             ReadingPanes(index, settings, saved, model::bookmark, ::reader,

@@ -65,14 +65,17 @@ internal fun StatisticsScreen(
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(sourceSummary(index.corpus.source), style = MaterialTheme.typography.bodyMedium)
-                    Text(WordMethod, style = MaterialTheme.typography.bodySmall)
-                    Text(LetterMethod, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = onSource) { Text("المصدر وطريقة الحساب") }
+                    Card {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text("${arNumber(index.counts.surahs)} سورة", style = MaterialTheme.typography.headlineSmall)
+                            Text(index.counts.summary())
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(!frequency, { frequency = false }, { Text("السور") })
                         FilterChip(frequency, { frequency = true }, { Text("تكرار كلمة") })
                     }
+                    TextButton(onClick = onSource) { Text("المصدر وطريقة الحساب") }
                 }
             }
             if (frequency) {
@@ -95,14 +98,6 @@ internal fun StatisticsScreen(
                     ListItem(headlineContent = { Text(it.surah.name) }, trailingContent = { Text(arNumber(it.occurrences)) })
                 }
             } else {
-                item {
-                    Card {
-                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            Text("${arNumber(index.counts.surahs)} سورة", style = MaterialTheme.typography.headlineSmall)
-                            Text(index.counts.summary())
-                        }
-                    }
-                }
                 items(index.corpus.surahs, key = { it.id }) { surah ->
                     Card(onClick = { onRead(AyahRef(surah.id, 1)) }) {
                         ListItem(headlineContent = { Text(surah.name, style = MaterialTheme.typography.titleLarge) },
@@ -226,6 +221,7 @@ internal fun SourceScreen(source: CorpusSource) {
             item {
                 Text(sourceSummary(source), style = MaterialTheme.typography.headlineSmall)
                 Text("الرواية · ${source.riwayah}")
+                Text("صيغة الأصل · UTF-8 · رقم السورة | رقم الآية | النص العثماني")
                 Text(source.basmala, Modifier.padding(top = 8.dp))
             }
             item { Text(WordMethod) }

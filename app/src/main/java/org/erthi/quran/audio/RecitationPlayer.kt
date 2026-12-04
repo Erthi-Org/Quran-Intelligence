@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.erthi.quran.core.AudioFile
 import org.erthi.quran.core.ListeningPlan
 
+// A published timestamp and Android's decoded MP3 duration can round to different milliseconds.
+private const val Mp3EndRoundingMs = 50L
+
 internal enum class PlaybackPhase { LOADING, PLAYING, PAUSED, FINISHED, FAILED }
 
 internal data class Playback(
@@ -133,7 +136,8 @@ internal class RecitationPlayer(
                 if (player === next) {
                     val requiredEnd = current.plan.tracks.asSequence()
                         .filter { it.audio == current.track.audio }.mapNotNull { it.endMs }.maxOrNull()
-                    if (requiredEnd != null && next.duration > 0 && next.duration < requiredEnd) {
+                    val duration = next.duration
+                    if (requiredEnd != null && duration > 0 && requiredEnd > duration + Mp3EndRoundingMs) {
                         fail(current)
                         return@setOnPreparedListener
                     }

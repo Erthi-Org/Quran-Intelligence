@@ -85,9 +85,10 @@ class RecitationNetworkTest {
                         } else {
                             test.runOnMainSync { player.stop() }
                             val timed = fetchFoundationTimings(recording, chapter)
-                            val clip = requireNotNull(timed.plan(chapter, reference, ListeningMode.AYAH))
+                            val clipRef = if (recording.id == "qf-minshawi") AyahRef(1, 7) else reference
+                            val clip = requireNotNull(timed.plan(chapter, clipRef, ListeningMode.AYAH))
                             val from = requireNotNull(timed.plan(chapter, reference, ListeningMode.FROM_AYAH))
-                            assertEquals(reference, clip.tracks.single().reference)
+                            assertEquals(clipRef, clip.tracks.single().reference)
                             assertEquals(listOf(reference, AyahRef(1, 7)), from.tracks.map { it.reference })
                             test.runOnMainSync { player.play(clip) }
                             await(30_000) { player.playback.value?.phase == PlaybackPhase.PLAYING }

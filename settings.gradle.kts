@@ -1,13 +1,17 @@
 pluginManagement {
     repositories {
-        google()
+        google {
+            content { excludeGroupByRegex("org[.]jetbrains[.]kotlin([.].*)?") }
+        }
         mavenCentral()
     }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        google()
+        google {
+            content { excludeGroupByRegex("org[.]jetbrains[.]kotlin([.].*)?") }
+        }
         mavenCentral()
     }
 }

@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.junit.Rule
@@ -21,15 +23,23 @@ class StudyFlowTest {
         compose.waitUntil(45_000) {
             compose.onAllNodesWithText("جارٍ تحميل الفهرس المحلي…").fetchSemanticsNodes().isEmpty()
         }
-        compose.onNodeWithText("اعرض النتائج").performClick()
+        compose.onNodeWithText("الكلمة").performImeAction()
+        awaitText("الجذور المسجّلة · عبد")
         compose.onNodeWithText("الجذور المسجّلة · عبد").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("الفاتحة · الآية ٥").performScrollTo().performClick()
         compose.onNodeWithContentDescription("سورة الفاتحة، الآية ٥").assertIsDisplayed()
         compose.onNodeWithContentDescription("تفسير الآية ٥").performScrollTo().performClick()
-        awaitText("مصدر التفسير · CC BY 4.0")
+        awaitText("نطلب العون", substring = true)
         compose.onNodeWithText("المختصر في تفسير القرآن الكريم").assertIsDisplayed()
         compose.onNodeWithContentDescription("رجوع").performClick()
         compose.onNodeWithContentDescription("سورة الفاتحة، الآية ٥").assertIsDisplayed()
+        compose.onNodeWithContentDescription("رجوع").performClick()
+        compose.onNodeWithText("بحث بجذر").performClick()
+        compose.onNodeWithText("الجذر").performTextReplacement("رَحِم")
+        compose.onNodeWithText("الجذر").performImeAction()
+        awaitText("الصيغ وعدد ورودها")
+        compose.onNodeWithText("الآيات").performScrollTo().performClick()
+        compose.onNodeWithText("الفاتحة · الآية ١").performScrollTo().assertIsDisplayed()
     }
 
     @Test fun studyHubSupportsTafsirBrowseHadithSearchAndDhikrCounter() {
@@ -40,6 +50,7 @@ class StudyFlowTest {
         compose.onNodeWithText("١١٢").performClick()
         compose.onNodeWithText("الآية ١").performClick()
         compose.onNodeWithText("الإخلاص · الآية ١").assertIsDisplayed()
+        awaitText("المنفرد بالألوهية", substring = true)
         repeat(3) { compose.onNodeWithContentDescription("رجوع").performClick() }
         compose.onNodeWithText("الأحاديث القدسية").performClick()
         compose.onNodeWithText("ابحث في الأحاديث القدسية").performTextInput("الظلم")
@@ -56,7 +67,7 @@ class StudyFlowTest {
         compose.onNodeWithText("العدد · ٠ من ٣٣").performScrollTo().assertIsDisplayed()
     }
 
-    private fun awaitText(text: String) {
-        compose.waitUntil(150_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun awaitText(text: String, substring: Boolean = false) {
+        compose.waitUntil(150_000) { compose.onAllNodesWithText(text, substring).fetchSemanticsNodes().isNotEmpty() }
     }
 }

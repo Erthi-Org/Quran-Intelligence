@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.erthi.quran.core.AyahRef
@@ -50,9 +49,8 @@ internal fun MorphologyScreen(quran: QuranIndex, onRead: (AyahRef) -> Unit) {
     val load by produceState<Result<Morphology>?>(null, context.applicationContext) {
         value = withContext(Dispatchers.IO) {
             runCatching {
-                context.assets.open("study/qac-morphology-0.4.txt.gz").use { archive ->
-                    GZIPInputStream(archive).bufferedReader().useLines(Morphology::read)
-                }
+                // AGP expands the source .gz asset while merging Android assets.
+                context.assets.open("study/qac-morphology-0.4.txt").bufferedReader().useLines(Morphology::read)
             }
         }
     }

@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.erthi.quran.core.ArabicText
@@ -95,9 +94,7 @@ internal fun TafsirDetail(index: QuranIndex, reference: AyahRef) {
     val ayah = index.ayah(reference) ?: return
     val uri = LocalUriHandler.current
     val tafsir = studyAsset(reference) { assets ->
-        val json = assets.open("study/mukhtasar-ar.json.gz").use { input ->
-            GZIPInputStream(input).bufferedReader().use { JSONArray(it.readText()) }
-        }
+        val json = assets.open("study/mukhtasar-ar.json").bufferedReader().use { JSONArray(it.readText()) }
         val row = (0 until json.length()).asSequence().map(json::getJSONArray)
             .firstOrNull { it.getInt(0) == reference.surah && it.getInt(1) == reference.verse }
         row?.getString(2).orEmpty()

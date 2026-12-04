@@ -33,6 +33,8 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;35.0.0'
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2"
+      - name: Verify HTTPS support service and test inbox
+        run: python3 -m unittest discover -s support
       - name: Build and verify
         run: ./gradlew --no-daemon --continue --dependency-verification strict -I tools/runtime-inventory.init.gradle :core:test :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease :app:runtimeInventory
       - name: Verify corpus, permissions, licenses and build identity

@@ -65,7 +65,7 @@ internal fun StatisticsScreen(
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Card {
+                    Card(colors = sectionCardColors(CardTone.Blue)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text("${arNumber(index.counts.surahs)} سورة", style = MaterialTheme.typography.headlineSmall)
                             Text(index.counts.summary())
@@ -99,7 +99,7 @@ internal fun StatisticsScreen(
                 }
             } else {
                 items(index.corpus.surahs, key = { it.id }) { surah ->
-                    Card(onClick = { onRead(AyahRef(surah.id, 1)) }) {
+                    Card(onClick = { onRead(AyahRef(surah.id, 1)) }, colors = sectionCardColors(CardTone.Blue)) {
                         ListItem(headlineContent = { Text(surah.name, style = MaterialTheme.typography.titleLarge) },
                             supportingContent = { Text(index.counts(surah.id).summary()) })
                     }

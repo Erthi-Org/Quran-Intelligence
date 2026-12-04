@@ -171,7 +171,7 @@ internal fun SurahIndexScreen(index: QuranIndex, onRead: (AyahRef) -> Unit) {
             LazyColumn(contentPadding = PaddingValues(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (matches.isEmpty()) item { Text("لا توجد سور مطابقة") }
                 items(matches, key = { it.id }) { surah ->
-                    Card(onClick = { onRead(AyahRef(surah.id, 1)) }) {
+                    Card(onClick = { onRead(AyahRef(surah.id, 1)) }, colors = sectionCardColors(CardTone.Green)) {
                         ListItem(
                             leadingContent = { Text(arNumber(surah.id), fontWeight = FontWeight.Bold) },
                             headlineContent = { Text(surah.name, style = MaterialTheme.typography.headlineSmall) },
@@ -405,7 +405,7 @@ private fun AyahResult(
             it.start, it.endExclusive,
         ) }
     }
-    Card(onClick = { onRead(ayah.ref) }, modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = { onRead(ayah.ref) }, modifier = Modifier.fillMaxWidth(), colors = sectionCardColors(CardTone.Sand)) {
         Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${surah.name} · الآية ${arNumber(ayah.ref.verse)}", Modifier.weight(1f),

@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import org.erthi.quran.audio.LibraryPhase
 import org.erthi.quran.audio.PlaybackPhase
 import org.erthi.quran.audio.RecitationPlayer
 import org.erthi.quran.audio.RecitationStorage
@@ -58,6 +59,37 @@ class RecitationNetworkTest {
             test.runOnMainSync {
                 player.close()
                 scope.cancel()
+            }
+        }
+    }
+
+    @Test fun authorizedLibraryDownloadsAllSurahsAndKeepsVerifiedFiles() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("erthiLiveAudio") == "1")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val app = instrumentation.targetContext.applicationContext as ErthiApplication
+        val library = app.recitationLibrary
+        val recording = licensedRecordings.first { it.id == "aaqib-azeez-murattal" }
+        val previous = library.allowCellular.value
+        try {
+            instrumentation.runOnMainSync {
+                library.setCellular(true)
+                library.start(recording, 112)
+                library.start(recording, 112)
+            }
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(
+                "cmd jobscheduler run -f org.erthi.quran 100",
+            )).bufferedReader().use { println(it.readText()) }
+            await(90_000) { library.progress.value[recording.id]?.phase == LibraryPhase.COMPLETE }
+            assertEquals(2, library.progress.value[recording.id]?.completed)
+            recording.chapters.values.mapNotNull { it.full }.forEach { audio ->
+                assertEquals(audio.size, library.storage.localFile(audio)?.length())
+            }
+            instrumentation.runOnMainSync { library.pause(recording) }
+            assertEquals(2, library.progress.value[recording.id]?.completed)
+        } finally {
+            instrumentation.runOnMainSync {
+                library.delete(recording)
+                library.setCellular(previous)
             }
         }
     }

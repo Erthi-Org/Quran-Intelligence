@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextReplacement
@@ -59,9 +61,17 @@ class StudyFlowTest {
         compose.onNodeWithContentDescription("رجوع").performClick()
         compose.onNodeWithText("الأذكار").performClick()
         awaitText("سيّد الاستغفار")
-        compose.onNodeWithText("بعد الصلاة").performClick()
+        compose.onNodeWithText("بعد الصلاة").performScrollTo().performClick()
         compose.onNodeWithText("العدّاد").performScrollTo().performClick()
         compose.onNodeWithText("سجّل تكرارًا").performScrollTo().performClick()
+        compose.onNodeWithText("العدد · ١ من ٣٣").performScrollTo().assertIsDisplayed()
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithTag("dhikr-list").performScrollToIndex(0)
+        awaitText("أكمل من حيث توقفت")
+        compose.onNodeWithText("أكمل من حيث توقفت").performScrollTo().performClick()
+        if (compose.onAllNodesWithText("العدد · ١ من ٣٣").fetchSemanticsNodes().isEmpty()) {
+            compose.onNodeWithText("العدّاد").performScrollTo().performClick()
+        }
         compose.onNodeWithText("العدد · ١ من ٣٣").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("إعادة ضبط العدّاد").performScrollTo().performClick()
         compose.onNodeWithText("العدد · ٠ من ٣٣").performScrollTo().assertIsDisplayed()

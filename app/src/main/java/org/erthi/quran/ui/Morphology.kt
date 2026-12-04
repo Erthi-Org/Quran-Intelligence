@@ -104,7 +104,7 @@ internal fun MorphologyScreen(model: QuranViewModel, quran: QuranIndex, onRead: 
                             val ayah = quran.ayah(ref)
                             if (ayah != null) {
                                 val surah = quran.corpus.surahs[ref.surah - 1]
-                                Card(onClick = { onRead(ref) }) {
+                                Card(onClick = { onRead(ref) }, colors = sectionCardColors(CardTone.Plum)) {
                                     ListItem(
                                         headlineContent = { Text("${surah.name} · الآية ${arNumber(ref.verse)}") },
                                         supportingContent = {

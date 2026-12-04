@@ -16,8 +16,15 @@ android {
         applicationId = "org.erthi.quran"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.1.0-dev.5"
+        versionCode = 6
+        versionName = "0.1.0-dev.6"
+        val supportEndpoint = providers.gradleProperty("erthiSupportEndpoint").orElse("").get()
+        if (supportEndpoint.isNotEmpty()) {
+            val endpoint = URI(supportEndpoint)
+            require(endpoint.scheme == "https" && endpoint.host != null && endpoint.userInfo == null &&
+                endpoint.query == null && endpoint.fragment == null)
+        }
+        resValue("string", "support_endpoint", supportEndpoint)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }

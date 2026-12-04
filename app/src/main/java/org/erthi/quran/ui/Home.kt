@@ -128,15 +128,15 @@ internal fun Home(
 
                 HomePair(
                     { FeatureTile("البحث القرآني", Icons.Outlined.Search,
-                        Color(0xFF1D5265), it) { onSearch("") } },
+                        Color(0xFF1D5265), CardTone.Blue, it) { onSearch("") } },
                     { FeatureTile("إحصاءات القرآن", Icons.Outlined.BarChart,
-                        Color(0xFF245641), it, onStatistics) },
+                        Color(0xFF245641), CardTone.Green, it, onStatistics) },
                 )
                 HomePair(
                     { FeatureTile("الكلمات والجذور", Icons.Outlined.TextFields,
-                        Color(0xFF6F4E24), it, onWords) },
+                        Color(0xFF6F4E24), CardTone.Sand, it, onWords) },
                     { FeatureTile("المقارنات", Icons.Outlined.Balance,
-                        Color(0xFF51416B), it, onCompare) },
+                        Color(0xFF51416B), CardTone.Plum, it, onCompare) },
                 )
                 index?.corpus?.surahs?.firstOrNull()?.let { surah ->
                     Card(
@@ -209,13 +209,12 @@ private fun FeatureTile(
     title: String,
     icon: ImageVector,
     color: Color,
+    tone: CardTone,
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
-    val colors = CardDefaults.cardColors(
-        containerColor = MaterialTheme.colorScheme.surface,
-    )
+    val colors = sectionCardColors(tone)
     Card(onClick = onClick, modifier = modifier,
         shape = shape, colors = colors, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Box(Modifier.fillMaxWidth()) {

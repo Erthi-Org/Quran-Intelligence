@@ -9,6 +9,8 @@ for apk in "$@"; do
     grep -qx "uses-permission: name='android.permission.INTERNET'" <<< "$permissions"
     unknown=$(grep -E '^uses-permission[^:]*:' <<< "$permissions" |
         grep -Fvx -e "uses-permission: name='org.erthi.quran.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'" \
+            -e "uses-permission: name='android.permission.ACCESS_NETWORK_STATE'" \
+            -e "uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'" \
             -e "uses-permission: name='android.permission.INTERNET'" || true)
     if [[ -n "$unknown" ]]; then
         printf 'Unexpected permissions in %s\n%s\n' "$apk" "$unknown" >&2

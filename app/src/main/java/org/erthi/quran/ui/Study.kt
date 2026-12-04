@@ -8,7 +8,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.FormatQuote
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
@@ -18,6 +23,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -34,6 +43,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.erthi.quran.core.ArabicText
 import org.erthi.quran.core.AyahRef
@@ -49,9 +59,9 @@ private const val TafsirSource = "https://huggingface.co/datasets/tafsircenter/t
 internal fun StudyScreen(onTafsir: () -> Unit, onHadith: () -> Unit, onDhikr: () -> Unit) {
     ReadingWidth {
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            item { Card(onClick = onTafsir) { ListItem(headlineContent = { Text("التفسير") }, supportingContent = { Text(TafsirName) }) } }
-            item { Card(onClick = onHadith) { ListItem(headlineContent = { Text("الأحاديث القدسية") }, supportingContent = { Text("مختارات من صحيحي البخاري ومسلم") }) } }
-            item { Card(onClick = onDhikr) { ListItem(headlineContent = { Text("الأذكار") }, supportingContent = { Text("الصباح والمساء والنوم وبعد الصلاة") }) } }
+            item { ActionCard(CardTone.Green, "التفسير", Icons.AutoMirrored.Outlined.MenuBook, TafsirName, onTafsir) }
+            item { ActionCard(CardTone.Blue, "الأحاديث القدسية", Icons.Outlined.FormatQuote, "مختارات من صحيحي البخاري ومسلم", onHadith) }
+            item { ActionCard(CardTone.Plum, "الأذكار", Icons.Outlined.FavoriteBorder, "الصباح والمساء والنوم وبعد الصلاة", onDhikr) }
         }
     }
 }
@@ -78,7 +88,7 @@ internal fun TafsirVerses(index: QuranIndex, surahId: Int, onTafsir: (AyahRef) -
                 if (verses.isEmpty()) Text("أدخل رقم آية من ١ إلى ${arNumber(surah.verseCount)}.")
             }
             items(verses, key = { it.ref.verse }) { ayah ->
-                Card(onClick = { onTafsir(ayah.ref) }) {
+                Card(onClick = { onTafsir(ayah.ref) }, colors = sectionCardColors(CardTone.Green)) {
                     ListItem(
                         headlineContent = { Text("الآية ${arNumber(ayah.ref.verse)}") },
                         supportingContent = { Text(ayah.text, fontFamily = Amiri, style = MaterialTheme.typography.titleLarge) },
@@ -146,31 +156,66 @@ internal fun HadithScreen() {
 @Composable
 internal fun DhikrScreen() {
     val sections = listOf("الصباح", "المساء", "النوم", "بعد الصلاة")
+    val context = LocalContext.current
+    val progress = remember(context) { context.getSharedPreferences("dhikr_progress", 0) }
     var section by rememberSaveable { mutableStateOf(sections.first()) }
     val records = studyAsset("dhikr") { assets -> studyEntries(assets, "dhikr") }
-    val content = remember(records, section) { records?.getOrNull()?.filter { it.section == section }.orEmpty() }
+    val groups = remember(records) { records?.getOrNull()?.groupBy { it.section }.orEmpty() }
+    val content = groups[section].orEmpty()
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    var last by remember(section) { mutableStateOf(progress.getString("position:$section", null)) }
+    var tracking by remember(section) { mutableStateOf(false) }
+    LaunchedEffect(section, content) {
+        snapshotFlow { if (list.isScrollInProgress) 0 else list.firstVisibleItemIndex }.collect { index ->
+            if (index > 1) tracking = true
+            if (tracking && index >= 2) content.getOrNull(index - 2)?.reference?.let {
+                last = it
+                progress.edit().putString("position:$section", it).apply()
+            }
+        }
+    }
     ReadingWidth {
-        LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(modifier = Modifier.testTag("dhikr-list"), state = list, contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                sections.chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { label -> FilterChip(section == label, { section = label }, { Text(label) }) }
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    sections.forEachIndexed { index, label ->
+                        ActionCard(CardTone.entries[index], label, Icons.Outlined.FavoriteBorder,
+                            "${arNumber(groups[label]?.size ?: 0)} أذكار") {
+                            if (section != label) {
+                                section = label
+                                scope.launch { list.scrollToItem(0) }
+                            }
+                        }
                     }
                 }
             }
-            if (content.isEmpty()) item { StudyLoadMessage(records, "لا توجد مادة في هذا القسم.") }
-            items(content, key = { it.reference }) { entry ->
+            item {
+                val index = content.indexOfFirst { it.reference == last }
+                if (index >= 0) {
+                    TextButton(onClick = { scope.launch { list.scrollToItem(index + 2) } }) { Text("أكمل من حيث توقفت") }
+                }
+                if (content.isEmpty()) StudyLoadMessage(records, "لا توجد مادة في هذا القسم.")
+            }
+            items(content, key = { "$section:${it.reference}" }) { entry ->
                 StudyEntryCard(entry) {
+                    val key = "count:$section:${entry.reference}"
+                    var count by remember { mutableIntStateOf(progress.getInt(key, 0)) }
                     var showCounter by rememberSaveable { mutableStateOf(false) }
-                    var count by rememberSaveable { mutableIntStateOf(0) }
+                    fun save(value: Int) {
+                        count = value
+                        last = entry.reference
+                        progress.edit().putInt(key, value).putString("position:$section", entry.reference).apply()
+                    }
+                    entry.repeat?.let { Text("التكرار · ${arNumber(it)}" + if (entry.perPhrase) " لكل صيغة" else "") }
                     FilterChip(showCounter, { showCounter = !showCounter }, { Text("العدّاد") })
                     if (showCounter) {
                         Text("العدد · ${arNumber(count)}" + (entry.repeat?.let { " من ${arNumber(it)}" } ?: ""),
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                        OutlinedButton(enabled = count < (entry.repeat ?: 9_999), onClick = { count += 1 }) {
+                        OutlinedButton(enabled = count < (entry.repeat ?: 9_999), onClick = { save(count + 1) }) {
                             Text("سجّل تكرارًا")
                         }
-                        TextButton(enabled = count > 0, onClick = { count = 0 }) { Text("إعادة ضبط العدّاد") }
+                        TextButton(enabled = count > 0, onClick = { save(0) }) { Text("إعادة ضبط العدّاد") }
                     }
                 }
             }
@@ -190,7 +235,7 @@ private fun StudyLoadMessage(records: Result<List<StudyEntry>>?, empty: String) 
 @Composable
 private fun StudyEntryCard(entry: StudyEntry, controls: (@Composable () -> Unit)? = null) {
     val uri = LocalUriHandler.current
-    Card {
+    Card(colors = sectionCardColors(if (entry.section == null) CardTone.Blue else CardTone.Plum)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(entry.title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
             SelectionContainer { Text(entry.text, fontFamily = Amiri, style = MaterialTheme.typography.titleLarge) }
@@ -203,7 +248,7 @@ private fun StudyEntryCard(entry: StudyEntry, controls: (@Composable () -> Unit)
 
 private data class StudyEntry(
     val reference: String, val title: String, val text: String, val url: String,
-    val grade: String?, val section: String?, val repeat: Int?,
+    val grade: String?, val section: String?, val repeat: Int?, val perPhrase: Boolean,
 ) {
     fun matches(needle: String) = listOf(title, text, reference).any { ArabicText.normalize(it).contains(needle) }
 }
@@ -214,7 +259,7 @@ private fun studyEntries(assets: AssetManager, kind: String): List<StudyEntry> {
         val entry = raw.getJSONObject(number)
         StudyEntry(entry.getString("ref"), entry.getString("title"), entry.getString("text"),
             entry.getString("url"), entry.optString("grade").takeIf(String::isNotEmpty),
-            entry.optString("section").takeIf(String::isNotEmpty), entry.optInt("repeat").takeIf { it > 0 })
+            entry.optString("section").takeIf(String::isNotEmpty), entry.optInt("repeat").takeIf { it > 0 }, entry.optBoolean("perPhrase"))
     }
 }
 

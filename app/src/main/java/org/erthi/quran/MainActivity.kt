@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun QuranApplication(model: QuranViewModel) {
     val settings by model.preferences.collectAsStateWithLifecycle()
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    CompositionLocalProvider(LocalLayoutDirection provides if (settings.ltr) LayoutDirection.Ltr else LayoutDirection.Rtl) {
         ErthiTheme(settings.appearance) { ErthiApp(model, settings) }
     }
 }

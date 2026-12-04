@@ -11,6 +11,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
@@ -20,10 +25,12 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,9 +38,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -45,7 +53,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.erthi.quran.QuranViewModel
-import org.erthi.quran.R
+import org.erthi.quran.audio.LibraryPhase
+import org.erthi.quran.audio.offlineChapters
 import org.erthi.quran.audio.Playback
 import org.erthi.quran.audio.PlaybackPhase
 import org.erthi.quran.audio.fetchFoundationTimings
@@ -84,42 +93,55 @@ internal fun RecitationDialog(
     var timingFailed by remember(recording?.id, surah.id) { mutableStateOf(false) }
     val timedRecording = timing?.takeIf { it.id == recording?.id }
     val effective = timedRecording ?: recording
-    val downloads by model.recitationStorage.status.collectAsStateWithLifecycle()
+    val archive = model.recitationLibrary
+    val downloads by archive.progress.collectAsStateWithLifecycle()
+    val cellular by archive.allowCellular.collectAsStateWithLifecycle()
     val links = LocalUriHandler.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (choosing) "تغيير القارئ" else "تلاوة سورة " + surah.name) },
         text = {
-            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+            val scroll = key(choosing) { rememberScrollState() }
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 if (choosing) {
                     choices.forEach { choice ->
                         val label = choice.name + " · " + choice.style
-                        TextButton(onClick = {
+                        val library = offlineChapters(choice)
+                        val capability = when {
+                            library.isNotEmpty() -> "تنزيل ${arNumber(library.size)} سورة · ${sizeLabel(library.values.sumOf { it.size ?: 0 })}"
+                            else -> "متاح للبث"
+                        } + if (choice.chapters[surah.id]?.verses?.isNotEmpty() == true ||
+                            choice.chapters[surah.id]?.timings?.isNotEmpty() == true) " · استماع لآية" else ""
+                        ActionCard(CardTone.Blue, label, Icons.Outlined.Headphones, capability) {
+                            val changed = recording?.id != choice.id
                             selected = choice.id
-                            foundationConsent = null
+                            if (changed) foundationConsent = null
                             model.preferRecording(choice.id)
                             choosing = false
+                            if (library.isNotEmpty() && library.values.any {
+                                    !isBundledRecording(it) && model.recitationStorage.localFile(it) == null
+                                }) archive.start(choice, surah.id)
                             val active = model.recitationPlayer.playback.value
-                            if (active != null && active.plan.surah.id == surah.id &&
-                                active.plan.recording.id != choice.id && active.phase != PlaybackPhase.FINISHED
-                            ) {
+                            if (active != null && active.plan.surah.id == surah.id && active.plan.recording.id != choice.id) {
                                 val anchor = active.track.reference ?: reference
-                                val mode = if (active.plan.mode == ListeningMode.AYAH) ListeningMode.AYAH
-                                    else ListeningMode.FROM_AYAH
+                                val mode = active.plan.mode
                                 model.recitationPlayer.stop()
                                 if (!choice.requiresFoundationConsent) choice.plan(surah, anchor, mode)?.let {
                                     model.recitationPlayer.play(it)
-                                    onDismiss()
                                 }
                             }
-                        }) { Text(label) }
+                        }
                     }
                 } else {
                     recording?.let {
-                        Text(it.name + " · " + it.style, style = MaterialTheme.typography.titleMedium)
-                        if (it.tradition.isNotBlank()) Text(it.tradition)
+                        SectionCard(CardTone.Green, "القارئ الحالي", Icons.Outlined.Person) {
+                            Text(it.name + " · " + it.style, style = MaterialTheme.typography.titleMedium)
+                            if (it.tradition.isNotBlank()) Text(it.tradition)
+                            Text(if (foundation) "متاح للبث" else if (offlineChapters(it).isNotEmpty()) "متاح دون اتصال للسور المكتملة" else "متاح للبث")
+                        }
                     }
+                    if (choices.isNotEmpty()) ActionCard(CardTone.Blue, "اختر القارئ", Icons.Outlined.Headphones) { choosing = true }
                     if (chapter == null) {
                         Text(if (choices.isEmpty()) "لا توجد تسجيلات معتمدة لهذه السورة."
                             else "لا يتوفر تسجيل القارئ المختار لهذه السورة.")
@@ -129,6 +151,17 @@ internal fun RecitationDialog(
                         FilterChip(foundationConsent == recording.id, {
                             foundationConsent = if (foundationConsent == recording.id) null else recording.id
                         }, { Text("أوافق على اتصال البث لهذا القارئ") }, modifier = Modifier.testTag("foundation-consent"))
+                        TextButton(onClick = {
+                            val choice = requireNotNull(recording)
+                            val plan = choice.plan(surah, reference, if (chapterEntry) ListeningMode.SURAH else ListeningMode.FROM_AYAH)
+                                ?: choice.plan(surah, reference, ListeningMode.SURAH)
+                            if (plan != null) {
+                                foundationConsent = choice.id
+                                model.preferRecording(choice.id)
+                                model.recitationPlayer.play(plan)
+                                onDismiss()
+                            }
+                        }) { Text("أوافق وأشغّل") }
                         TextButton(onClick = { links.openUri(PolicyRoot + "PRIVACY.md") }) {
                             Text("خصوصية البث")
                         }
@@ -174,37 +207,39 @@ internal fun RecitationDialog(
                     if (chapter != null && !chapterEntry &&
                         effective?.plan(surah, reference, ListeningMode.AYAH) == null
                     ) Text("التشغيل من آية محددة يتطلب ملف آية أو توقيتًا معتمدًا.")
-                    if (choices.isNotEmpty()) {
-                        TextButton(onClick = { choosing = true }) { Text("تغيير القارئ") }
-                    }
                     chapter?.let {
-                        if (foundation) Text("بث عبر الإنترنت · التنزيل غير مفعّل لهذا المصدر")
                         Text(it.rights.publisher)
                         TextButton(onClick = { links.openUri(it.rights.evidence) }) { Text("مصدر التسجيل") }
                         TextButton(onClick = { links.openUri(it.rights.licenceUrl) }) { Text(it.rights.licence) }
-                        val full = it.full
-                        val size = full?.size
-                        if (full != null && isBundledRecording(full)) {
-                            Text("السورة متاحة دون اتصال ضمن التطبيق")
-                        } else if (full != null && size != null && it.rights.allowsDownload) {
-                            val relevant = downloads?.takeIf { state -> state.audio == full }
-                            val active = downloads?.progress?.let { percent -> percent < 100 } == true
-                            Text(arNumber((size / 1024).toInt()) + " كيلوبايت")
-                            if (relevant?.failed == true) {
-                                Text("تعذّر حفظ السورة. تحقق من الاتصال أو مساحة التخزين.")
+                    }
+                    val selectedRecording = recording
+                    val transfer = selectedRecording?.let { downloads[it.id] }
+                    if (selectedRecording != null && transfer != null) {
+                        SectionCard(CardTone.Sand, "مكتبة التنزيل", Icons.Outlined.Download) {
+                            val label = when (transfer.phase) {
+                                LibraryPhase.IDLE -> "جاهز للتنزيل"
+                                LibraryPhase.WAITING -> if (cellular) "بانتظار اتصال" else "بانتظار Wi-Fi"
+                                LibraryPhase.DOWNLOADING -> "جارٍ التنزيل"
+                                LibraryPhase.PAUSED -> "التنزيل متوقف مؤقتًا"
+                                LibraryPhase.RETRY -> "تعذّر الاتصال. سيُستأنف التنزيل عند توفر الشبكة."
+                                LibraryPhase.SPACE -> "مساحة التخزين غير كافية"
+                                LibraryPhase.COMPLETE -> "مكتمل · متاح دون اتصال"
                             }
-                            if (active && relevant?.progress != null) {
-                                Text("التنزيل " + arNumber(relevant.progress) + "٪")
-                                TextButton(onClick = model.recitationStorage::cancel) { Text("إلغاء التنزيل") }
-                            } else if (model.recitationStorage.localFile(full) != null) {
-                                Text("متاحة للاستماع دون اتصال")
-                                TextButton(onClick = { model.recitationStorage.delete(full) }) {
-                                    Text("حذف التنزيل")
-                                }
-                            } else {
-                                TextButton(enabled = !active, onClick = { model.recitationStorage.start(full) }) {
-                                    Text("تنزيل السورة للاستماع دون اتصال")
-                                }
+                            Text(label, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                            Text("${arNumber(transfer.completed)} من ${arNumber(transfer.total)} سور · ${sizeLabel(transfer.bytes)} من ${sizeLabel(transfer.size)}")
+                            LinearProgressIndicator(progress = {
+                                if (transfer.size > 0) transfer.bytes.toFloat() / transfer.size else 0f
+                            }, modifier = Modifier.fillMaxWidth())
+                            if (transfer.phase in listOf(LibraryPhase.WAITING, LibraryPhase.DOWNLOADING, LibraryPhase.RETRY)) {
+                                TextButton(onClick = { archive.pause(selectedRecording) }) { Text("إيقاف مؤقت") }
+                                TextButton(onClick = { archive.cancel(selectedRecording) }) { Text("إلغاء التنزيل") }
+                            } else if (transfer.phase != LibraryPhase.COMPLETE) {
+                                TextButton(onClick = { archive.start(selectedRecording, surah.id) }) { Text("استئناف التنزيل") }
+                            }
+                            if (transfer.completed > 0 && offlineChapters(selectedRecording).values.any {
+                                    !isBundledRecording(it) && model.recitationStorage.localFile(it) != null
+                                }) {
+                                TextButton(onClick = { archive.delete(selectedRecording) }) { Text("حذف تنزيلات هذا القارئ") }
                             }
                         }
                     }
@@ -229,24 +264,21 @@ internal fun RecitationBar(model: QuranViewModel, playback: Playback, aboveTabs:
         PlaybackPhase.FINISHED -> "انتهت التلاوة"
         PlaybackPhase.FAILED -> "تعذّر تشغيل هذا التسجيل. تحقق من الاتصال وأعد المحاولة."
     }
-    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
-        Column((if (aboveTabs) Modifier else Modifier.navigationBarsPadding())
-            .padding(horizontal = 12.dp, vertical = 4.dp)) {
-            Text(stringResource(R.string.app_name_arabic) + " · " + playback.plan.recording.name +
-                " · " + playback.plan.recording.style, Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleSmall)
-            val verse = playback.track.reference?.let { " · الآية " + arNumber(it.verse) }.orEmpty()
-            Text("سورة " + playback.plan.surah.name + verse)
-            Text(status, if (playback.phase == PlaybackPhase.FAILED) {
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }
-            } else Modifier, style = MaterialTheme.typography.bodySmall)
-            Row(horizontalArrangement = Arrangement.Start) {
-                if (playback.plan.tracks.size > 1) {
-                    IconButton(enabled = playback.index > 0, onClick = { player.skip(-1) }) {
-                        Icon(Icons.Outlined.SkipPrevious, "الآية السابقة")
-                    }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val active = playback.phase == PlaybackPhase.PLAYING || playback.phase == PlaybackPhase.LOADING
+    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column((if (aboveTabs) Modifier else Modifier.navigationBarsPadding()).padding(horizontal = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(playback.plan.recording.name + " · " + playback.plan.surah.name,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleSmall)
+                    Text(status, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        maxLines = if (expanded) 3 else 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelSmall)
                 }
-                if (playback.phase == PlaybackPhase.PLAYING || playback.phase == PlaybackPhase.LOADING) {
+                if (active) {
                     IconButton(onClick = player::pause) { Icon(Icons.Outlined.Pause, "إيقاف التلاوة مؤقتًا") }
                 } else {
                     val action = when (playback.phase) {
@@ -257,7 +289,18 @@ internal fun RecitationBar(model: QuranViewModel, playback: Playback, aboveTabs:
                     IconButton(onClick = player::resume) { Icon(Icons.Outlined.PlayArrow, action) }
                 }
                 IconButton(onClick = player::stop) { Icon(Icons.Outlined.Stop, "إيقاف التلاوة") }
+                IconButton(onClick = { expanded = !expanded }) {
+                    Icon(if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                        if (expanded) "طي مشغّل التلاوة" else "توسيع مشغّل التلاوة")
+                }
+            }
+            if (expanded) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val verse = playback.track.reference?.let { " · الآية " + arNumber(it.verse) }.orEmpty()
+                Text(playback.plan.recording.style + verse, Modifier.weight(1f))
                 if (playback.plan.tracks.size > 1) {
+                    IconButton(enabled = playback.index > 0, onClick = { player.skip(-1) }) {
+                        Icon(Icons.Outlined.SkipPrevious, "الآية السابقة")
+                    }
                     IconButton(enabled = playback.index < playback.plan.tracks.lastIndex, onClick = { player.skip(1) }) {
                         Icon(Icons.Outlined.SkipNext, "الآية التالية")
                     }
@@ -266,3 +309,6 @@ internal fun RecitationBar(model: QuranViewModel, playback: Playback, aboveTabs:
         }
     }
 }
+
+private fun sizeLabel(bytes: Long) = if (bytes < 1024 * 1024L) "${arNumber((bytes / 1024).toInt())} كيلوبايت"
+    else "${arNumber((bytes / (1024 * 1024)).toInt())} ميغابايت"

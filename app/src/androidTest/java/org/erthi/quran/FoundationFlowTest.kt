@@ -13,6 +13,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.erthi.quran.audio.applyFoundationTimings
 import org.erthi.quran.audio.approvedAudioUrl
 import org.erthi.quran.audio.foundationRecordings
+import org.erthi.quran.audio.offlineChapters
+import org.erthi.quran.audio.licensedRecordings
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.ListeningMode
 import org.erthi.quran.core.VerifiedCorpus
@@ -35,6 +37,8 @@ class FoundationFlowTest {
         val surahs = VerifiedCorpus.load(asset("source.properties"), asset("surahs.tsv"), asset("verses.txt")).surahs
         val recordings = foundationRecordings(surahs)
         assertEquals(5, recordings.size)
+        assertTrue(recordings.all { offlineChapters(it).isEmpty() })
+        assertEquals(setOf(1, 112), offlineChapters(licensedRecordings.first { it.id == "aaqib-azeez-murattal" }).keys)
         recordings.forEach { recording ->
             assertEquals(surahs.map { it.id }.toSet(), recording.chapters.keys)
             surahs.forEach { surah ->
@@ -84,7 +88,7 @@ class FoundationFlowTest {
         compose.waitUntil(150_000) { compose.onAllNodesWithText("سورة الفاتحة").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("سورة الفاتحة").performClick()
         compose.onNodeWithContentDescription("خيارات تلاوة الآية ١").performScrollTo().performClick()
-        compose.onNodeWithText("تغيير القارئ").performScrollTo().performClick()
+        compose.onNodeWithText("اختر القارئ").performScrollTo().performClick()
         compose.onNodeWithText("فارس عباد · تلاوة كاملة").performScrollTo().performClick()
         compose.onNodeWithTag("recitation-SURAH").assertIsNotEnabled()
         compose.onNodeWithTag("foundation-timing").assertIsNotEnabled()

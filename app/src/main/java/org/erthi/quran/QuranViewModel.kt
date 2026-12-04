@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.erthi.quran.audio.RecitationPlayer
-import org.erthi.quran.audio.RecitationStorage
 import org.erthi.quran.audio.openBundledRecording
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.Morphology
@@ -41,7 +40,8 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ErthiApplication
     private val database = app.database
     private val settings = app.settings
-    internal val recitationStorage = RecitationStorage(app, viewModelScope)
+    internal val recitationStorage = app.recitationStorage
+    internal val recitationLibrary get() = app.recitationLibrary
     internal val recitationPlayer = RecitationPlayer(app, { openBundledRecording(app, it) }, recitationStorage::localFile)
     internal val morphology by lazy {
         viewModelScope.async(Dispatchers.IO) {
@@ -91,6 +91,8 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun changeScale(value: Float) = update { settings.setScale(value) }
+    fun changeDirection(ltr: Boolean) = update { settings.setLtr(ltr) }
+
     fun changeAppearance(value: Appearance) = update { settings.setAppearance(value) }
     fun changeSearchMode(value: SearchMode) = update { settings.setMode(value) }
     internal fun preferRecording(id: String) = update { settings.setRecording(id) }

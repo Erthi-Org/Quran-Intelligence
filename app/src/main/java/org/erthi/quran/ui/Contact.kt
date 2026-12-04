@@ -1,13 +1,18 @@
 package org.erthi.quran.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -17,9 +22,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.util.UUID
+import org.erthi.quran.R
+import org.erthi.quran.data.SupportDraft
+import org.erthi.quran.data.SupportResult
+import org.erthi.quran.data.sendSupport
+import org.erthi.quran.data.supportTypes
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -30,8 +48,6 @@ import androidx.compose.ui.unit.dp
 
 internal const val PolicyRoot = "https://github.com/Erthi-Org/Quran-Intelligence/blob/feature/android-mvp-foundation/docs/"
 private const val SupportEmail = "admin@erthi.org"
-private const val MessageLimit = 3000
-private val messageTypes = listOf("مقترح", "شكوى", "استفسار")
 
 @Composable
 internal fun AboutScreen(onContact: () -> Unit) {
@@ -64,54 +80,100 @@ internal fun AboutScreen(onContact: () -> Unit) {
 
 @Composable
 internal fun ContactScreen() {
-    val context = LocalContext.current
-    var type by rememberSaveable { mutableStateOf(messageTypes.first()) }
+    val endpoint = stringResource(R.string.support_endpoint)
+    val scope = rememberCoroutineScope()
+    var name by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var choosingType by remember { mutableStateOf(false) }
+    var kind by rememberSaveable { mutableStateOf("idea") }
+    var subject by rememberSaveable { mutableStateOf("") }
     var message by rememberSaveable { mutableStateOf("") }
-    var reviewing by rememberSaveable { mutableStateOf(false) }
+    var submitted by rememberSaveable { mutableStateOf(false) }
+    var requestId by rememberSaveable { mutableStateOf("") }
+    var requestBody by rememberSaveable { mutableStateOf("") }
     var status by rememberSaveable { mutableStateOf<String?>(null) }
-    ReadingWidth {
-        LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Text("البريد المعتمد لدى إرثي · $SupportEmail") }
-            if (reviewing) {
-                item {
-                    Text("مراجعة الرسالة", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                    Text(type, style = MaterialTheme.typography.titleMedium)
-                    Text(message.trim())
+    var sending by remember { mutableStateOf(false) }
+    var accepted by rememberSaveable { mutableStateOf(false) }
+    val draft = SupportDraft(name, email, kind, subject, message)
+    val errors = if (submitted) draft.errors() else emptyMap()
+    fun edit() { status = null; accepted = false }
+    fun submit() {
+        if (sending || accepted) return
+        submitted = true
+        if (draft.errors().isNotEmpty()) return
+        val body = draft.encode()
+        if (requestBody != body || requestId.isEmpty()) {
+            requestBody = body
+            requestId = UUID.randomUUID().toString()
+        }
+        val id = requestId
+        sending = true
+        status = "جارٍ الإرسال…"
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) { sendSupport(endpoint, draft, id) }
+                accepted = result == SupportResult.ACCEPTED
+                status = when (result) {
+                    SupportResult.ACCEPTED -> "قبلت خدمة الدعم رسالتك."
+                    SupportResult.UNCONFIGURED -> "الإرسال داخل التطبيق غير مفعّل في هذه النسخة."
+                    SupportResult.REJECTED -> "تعذّر قبول الرسالة. راجع الحقول ثم أعد المحاولة."
+                    SupportResult.THROTTLED -> "محاولات كثيرة. أعد المحاولة لاحقًا."
+                    SupportResult.UNAVAILABLE -> "تعذّر الاتصال بخدمة الدعم. بقيت المسودة متاحة لإعادة المحاولة."
                 }
-                item {
-                    OutlinedButton(onClick = {
-                        val subject = Uri.encode("إرثي آيات · $type")
-                        val body = Uri.encode(message.trim())
-                        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:$SupportEmail?subject=$subject&body=$body"))
-                        status = try {
-                            context.startActivity(intent)
-                            "فُتحت المسودة في تطبيق البريد. راجعها وأرسلها من هناك."
-                        } catch (_: ActivityNotFoundException) {
-                            "لا يوجد تطبيق بريد لفتح المسودة. يمكنك نسخ الرسالة وإرسالها إلى البريد المعروض."
-                        }
-                    }) { Text("فتح المسودة في تطبيق البريد") }
-                    TextButton(onClick = { copyText(context, type, message.trim()); status = "نُسخ نص الرسالة." }) {
-                        Text("نسخ الرسالة")
-                    }
-                    TextButton(onClick = { reviewing = false; status = null }) { Text("تعديل الرسالة") }
-                }
-            } else {
-                item {
-                    Column {
-                        Text("نوع الرسالة", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-                        messageTypes.forEach { option ->
-                            FilterChip(type == option, { type = option }, { Text(option) })
-                        }
-                    }
-                }
-                item {
-                    OutlinedTextField(message, { if (it.length <= MessageLimit) message = it },
-                        Modifier.fillMaxWidth(), label = { Text("الرسالة") }, minLines = 4)
-                    Text("تُسلّم المسودة إلى تطبيق البريد بعد مراجعتك وموافقتك.")
-                    OutlinedButton(enabled = message.isNotBlank(), onClick = { reviewing = true }) { Text("مراجعة الرسالة") }
-                }
+            } finally {
+                sending = false
             }
-            status?.let { item { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
         }
     }
+    ReadingWidth {
+        Column(Modifier.fillMaxSize().imePadding()) {
+            LazyColumn(Modifier.weight(1f), contentPadding = ScreenPadding,
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    SectionCard(CardTone.Blue, "رسالة إلى الدعم", Icons.Outlined.MailOutline) {
+                        Text("يُستخدم بريدك الإلكتروني للرد على طلبك.")
+                        if (endpoint.isEmpty()) Text("الإرسال غير مفعّل في هذه النسخة. بريد الدعم $SupportEmail")
+                        ContactField("الاسم · اختياري", name, 100, !sending) { name = it; edit() }
+                        ContactField("البريد الإلكتروني للرد", email, 254, !sending, errors["email"], KeyboardType.Email) {
+                            email = it; edit()
+                        }
+                        ContactField("الموضوع", subject, 140, !sending, errors["subject"]) { subject = it; edit() }
+                        Box {
+                            OutlinedButton(enabled = !sending, onClick = { choosingType = true }) {
+                                Text("نوع الرسالة · ${supportTypes.getValue(kind)}")
+                            }
+                            DropdownMenu(expanded = choosingType, onDismissRequest = { choosingType = false }) {
+                                supportTypes.forEach { (value, label) ->
+                                    DropdownMenuItem(text = { Text(label) }, onClick = {
+                                        kind = value
+                                        choosingType = false
+                                        edit()
+                                    })
+                                }
+                            }
+                        }
+                        ContactField("الرسالة", message, 3000, !sending, errors["message"], lines = 4) { message = it; edit() }
+                    }
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                status?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+                if (errors.isNotEmpty()) Text("راجع الحقول المطلوبة.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                OutlinedButton(onClick = ::submit, enabled = !sending && !accepted,
+                    modifier = Modifier.align(Alignment.End)) { Text("إرسال") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContactField(
+    label: String, value: String, limit: Int, enabled: Boolean,
+    error: String? = null, keyboard: KeyboardType = KeyboardType.Text, lines: Int = 1,
+    onValue: (String) -> Unit,
+) {
+    OutlinedTextField(value, { if (it.length <= limit) onValue(it) }, Modifier.fillMaxWidth(),
+        enabled = enabled, label = { Text(label) }, isError = error != null,
+        supportingText = error?.let { { Text(it) } }, singleLine = lines == 1, minLines = lines,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard))
 }

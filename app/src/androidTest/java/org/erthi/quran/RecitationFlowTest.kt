@@ -64,7 +64,7 @@ class RecitationFlowTest {
         compose.onNodeWithText("استكشاف").performClick()
         compose.onNodeWithText("الفاتحة").performClick()
         compose.onNodeWithContentDescription("خيارات تلاوة الآية ١").performClick()
-        compose.onNodeWithText("تغيير القارئ").performClick()
+        compose.onNodeWithText("اختر القارئ").performClick()
         compose.onNodeWithText("عاقب عزيز · مجود").performClick()
         compose.onNodeWithText("استمع لهذه الآية").assertIsDisplayed()
         compose.onNodeWithText("إغلاق").performClick()
@@ -85,7 +85,7 @@ class RecitationFlowTest {
         compose.onNodeWithText("استكشاف").performClick()
         compose.onNodeWithText("الفاتحة").performClick()
         compose.onNodeWithContentDescription("خيارات تلاوة الآية ١").performClick()
-        compose.onNodeWithText("تغيير القارئ").performClick()
+        compose.onNodeWithText("اختر القارئ").performClick()
         compose.onNodeWithText("عاقب عزيز · مجود").performClick()
         compose.onNodeWithText("استمع لهذه الآية").performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("التلاوة قيد التشغيل").fetchSemanticsNodes().isNotEmpty() }
@@ -134,6 +134,19 @@ class RecitationFlowTest {
             testing.runOnMainSync { player.close() }
             file.delete()
         }
+    }
+
+    @Test fun lowStorageRejectsDownloadBeforeOpeningNetwork() = kotlinx.coroutines.runBlocking {
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val recording = licensedRecordings.first { it.id == "aaqib-azeez-murattal" }
+        val audio = requireNotNull(recording.chapters.getValue(112).full)
+        val context = object : android.content.ContextWrapper(instrumentation.targetContext) {
+            override fun getFilesDir() = java.io.File(cacheDir, "recitation-low-space")
+        }
+        val storage = org.erthi.quran.audio.RecitationStorage(context, this, availableSpace = { 0L })
+        val error = runCatching { storage.store(audio) }.exceptionOrNull()
+        assertTrue(error is org.erthi.quran.audio.DownloadSpaceException)
+        assertNull(storage.localFile(audio))
     }
 
     @Test fun unavailableMediaStaysOnTheSameAyahAfterRetry() {

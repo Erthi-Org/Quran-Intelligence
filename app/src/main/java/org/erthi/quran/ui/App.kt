@@ -4,6 +4,7 @@ import android.app.Activity
 import android.net.Uri
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -130,6 +131,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
         activeIndex?.corpus?.surahs?.firstOrNull { it.id == id }?.let { "سورة ${it.name}" } ?: "المصحف"
     } else titles[entry?.destination?.route]
 
+    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 710.dp
         val tabsPerRow = if (maxWidth < (Tab.entries.size * 57 * LocalDensity.current.fontScale).dp) 3 else Tab.entries.size
@@ -160,8 +162,8 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
             bottomBar = {
                 Column {
                     val hasTabs = !wide && currentTab != null
-                    playback?.let { RecitationBar(model, it, aboveTabs = hasTabs) }
-                    if (!wide && currentTab != null) BottomTabs(currentTab, tabsPerRow, ::select)
+                    if (!keyboardOpen) playback?.let { RecitationBar(model, it, aboveTabs = hasTabs) }
+                    if (!keyboardOpen && !wide && currentTab != null) BottomTabs(currentTab, tabsPerRow, ::select)
                 }
             },
         ) { padding ->

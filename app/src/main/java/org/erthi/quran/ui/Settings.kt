@@ -8,11 +8,20 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ColorLens
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.MailOutline
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Security
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,42 +58,57 @@ internal fun SettingsScreen(
     var confirm by rememberSaveable { mutableStateOf(false) }
     var scale by rememberSaveable(settings.readerScale) { mutableStateOf(settings.readerScale) }
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
+    val allowCellular by model.recitationLibrary.allowCellular.collectAsStateWithLifecycle()
     ReadingWidth {
-        LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { ActionCard(CardTone.Blue, "تواصل معنا", Icons.Outlined.MailOutline, onClick = onContact) }
             item {
-                Text("حجم خط المصحف · ${arNumber((scale * 100).roundToInt())}٪", style = MaterialTheme.typography.titleMedium)
-                Slider(
-                    value = scale, onValueChange = { scale = it },
-                    onValueChangeFinished = { model.changeScale(scale) }, valueRange = 0.85f..1.75f,
-                    modifier = Modifier.semantics { contentDescription = "حجم خط المصحف" },
-                )
+                SectionCard(CardTone.Green, "المظهر", Icons.Outlined.ColorLens) {
+                    val options = @Composable {
+                        Appearance.entries.forEach { appearance ->
+                            FilterChip(settings.appearance == appearance, { model.changeAppearance(appearance) }, {
+                                Text(when (appearance) {
+                                    Appearance.SYSTEM -> "حسب النظام"
+                                    Appearance.LIGHT -> "فاتح"
+                                    Appearance.DARK -> "داكن"
+                                })
+                            })
+                        }
+                    }
+                    if (LocalDensity.current.fontScale > 1.25f) Column { options() }
+                    else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { options() }
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("اتجاه الواجهة English LTR", Modifier.weight(1f))
+                        Switch(settings.ltr, model::changeDirection,
+                            modifier = Modifier.semantics { contentDescription = "اتجاه الواجهة English LTR" })
+                    }
+                    Text("حجم خط المصحف · ${arNumber((scale * 100).roundToInt())}٪")
+                    Slider(
+                        value = scale, onValueChange = { scale = it },
+                        onValueChangeFinished = { model.changeScale(scale) }, valueRange = 0.85f..1.75f,
+                        modifier = Modifier.semantics { contentDescription = "حجم خط المصحف" },
+                    )
+                }
             }
             item {
-                Text("المظهر", style = MaterialTheme.typography.titleMedium)
-                val options = @Composable {
-                    Appearance.entries.forEach { appearance ->
-                        FilterChip(settings.appearance == appearance, { model.changeAppearance(appearance) }, {
-                            Text(when (appearance) {
-                                Appearance.SYSTEM -> "حسب النظام"
-                                Appearance.LIGHT -> "فاتح"
-                                Appearance.DARK -> "داكن"
-                            })
-                        })
+                SectionCard(CardTone.Blue, "وضع البحث الافتراضي", Icons.Outlined.Search) {
+                    SearchModes(settings.searchMode, model::changeSearchMode)
+                }
+            }
+            item { ActionCard(CardTone.Sand, "مصدر النص ومنهج العد", Icons.Outlined.TextFields, onClick = onSource) }
+            item {
+                SectionCard(CardTone.Blue, "تنزيل التلاوات", Icons.Outlined.Download) {
+                    Text("Wi-Fi افتراضيًا. فعّل بيانات الهاتف عند الرغبة.")
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text("السماح ببيانات الهاتف", Modifier.weight(1f))
+                        Switch(allowCellular, model.recitationLibrary::setCellular,
+                            modifier = Modifier.semantics { contentDescription = "السماح ببيانات الهاتف" })
                     }
                 }
-                if (LocalDensity.current.fontScale > 1.35f) Column { options() }
-                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { options() }
             }
+            item { ActionCard(CardTone.Plum, "عنّا", Icons.Outlined.Info, onClick = onAbout) }
             item {
-                Text("وضع البحث الافتراضي", style = MaterialTheme.typography.titleMedium)
-                SearchModes(settings.searchMode, model::changeSearchMode)
-                TextButton(onClick = onSource) { Text("مصدر النص ومنهج العد") }
-            }
-            item { TextButton(onClick = onAbout) { Text("عنّا") } }
-            item { TextButton(onClick = onContact) { Text("تواصل معنا") } }
-            item {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("الخصوصية", style = MaterialTheme.typography.titleMedium)
+                SectionCard(CardTone.Sand, "الخصوصية", Icons.Outlined.Security) {
                     Text("تُحفظ الإشارات والتفضيلات على هذا الجهاز. يعمل المصحف والبحث دون اتصال.")
                     if (bookmarks.isNotEmpty()) {
                         val report = buildString {
@@ -100,6 +124,7 @@ internal fun SettingsScreen(
             }
         }
     }
+
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false }, title = { Text("حذف البيانات المحلية؟") },
         text = { Text("ستُزال جميع المحفوظات وتعود التفضيلات إلى قيمها الأصلية.") },

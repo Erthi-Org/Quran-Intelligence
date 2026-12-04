@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import org.erthi.quran.R
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -89,8 +91,7 @@ internal fun Home(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(Modifier.weight(1f)) {
-                            Text("إرثي", color = Ivory, style = MaterialTheme.typography.headlineSmall)
-                            Text("ذكاء القرآن", color = Gold, style = MaterialTheme.typography.displaySmall,
+                            Text(stringResource(R.string.app_name_arabic), color = Gold, style = MaterialTheme.typography.displaySmall,
                                 modifier = Modifier.semantics { heading() })
                             Text("البحث والإحصاء والاستكشاف", color = Ivory, style = MaterialTheme.typography.bodyMedium)
                         }

@@ -1,4 +1,4 @@
-# إرثي — ذكاء القرآن الكريم
+# إرثي آيات · Erthi Ayat
 
 تطبيق Android عربي لقراءة القرآن والبحث فيه وحساب إحصاءاته محليًا. يتبع المشروع [Erthi-Org](https://github.com/Erthi-Org/Quran-Intelligence).
 

@@ -1,5 +1,7 @@
 <resources>
-    <string name="app_name">إرثي — ذكاء القرآن الكريم</string>
+    <string name="app_name">إرثي آيات</string>
+    <string name="app_name_arabic" translatable="false">إرثي آيات</string>
+    <string name="app_name_english" translatable="false">Erthi Ayat</string>
     <style name="Theme.Erthi" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#F9F3E8</item>
     </style>

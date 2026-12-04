@@ -24,6 +24,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import org.erthi.quran.R
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -40,6 +42,7 @@ import org.erthi.quran.data.UserSettings
 
 @Composable
 internal fun SettingsScreen(settings: UserSettings, model: QuranViewModel, onSource: () -> Unit) {
+    var about by rememberSaveable { mutableStateOf(false) }
     var confirm by rememberSaveable { mutableStateOf(false) }
     var scale by rememberSaveable(settings.readerScale) { mutableStateOf(settings.readerScale) }
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
@@ -74,6 +77,7 @@ internal fun SettingsScreen(settings: UserSettings, model: QuranViewModel, onSou
                 SearchModes(settings.searchMode, model::changeSearchMode)
                 TextButton(onClick = onSource) { Text("مصدر النص ومنهج العد") }
             }
+            item { TextButton(onClick = { about = true }) { Text("عن التطبيق") } }
             item {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("الخصوصية", style = MaterialTheme.typography.titleMedium)
@@ -92,6 +96,12 @@ internal fun SettingsScreen(settings: UserSettings, model: QuranViewModel, onSou
             }
         }
     }
+    if (about) AlertDialog(
+        onDismissRequest = { about = false },
+        title = { Text(stringResource(R.string.app_name_arabic)) },
+        text = { Text(stringResource(R.string.app_name_english) + "\nقراءة القرآن والبحث والإحصاءات · إرثي") },
+        confirmButton = { TextButton(onClick = { about = false }) { Text("إغلاق") } },
+    )
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false }, title = { Text("حذف البيانات المحلية؟") },
         text = { Text("ستُزال جميع المحفوظات وتعود التفضيلات إلى قيمها الأصلية.") },

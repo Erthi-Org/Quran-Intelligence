@@ -1,6 +1,6 @@
-# Erthi Quran Intelligence engineering handbook
+# Erthi Ayat engineering handbook
 
-1. **Project identity.** Erthi-Org owns إرثي — ذكاء القرآن الكريم. The app ID is `org.erthi.quran`. The official remote is [Erthi-Org/Quran-Intelligence](https://github.com/Erthi-Org/Quran-Intelligence).
+1. **Project identity.** Erthi-Org owns إرثي آيات (Erthi Ayat). The app ID is `org.erthi.quran`. The official remote is [Erthi-Org/Quran-Intelligence](https://github.com/Erthi-Org/Quran-Intelligence).
 2. **Product vision.** Enable offline Quran reading, Arabic search, reproducible statistics and comparisons. Explain the counting convention and cite the source with textual results.
 3. **Architectural boundaries.** Keep corpus, normalization and counting in Kotlin `core`. Android storage, lifecycle, navigation and Compose belong to `app`. [Architecture](docs/ARCHITECTURE.md)
 4. **Quran integrity.** Preserve Arabic display bytes and record order. Derive the search index separately. Treat mismatched checksums or verse alignment as data acceptance failures.

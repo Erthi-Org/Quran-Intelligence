@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.erthi.quran.audio.RecitationPlayer
 import org.erthi.quran.audio.RecitationStorage
+import org.erthi.quran.audio.openBundledRecording
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.QuranIndex
 import org.erthi.quran.core.SearchMode
@@ -39,7 +40,7 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val database = app.database
     private val settings = app.settings
     internal val recitationStorage = RecitationStorage(app, viewModelScope)
-    internal val recitationPlayer = RecitationPlayer(app, recitationStorage::localFile)
+    internal val recitationPlayer = RecitationPlayer(app, { openBundledRecording(app, it) }, recitationStorage::localFile)
     private val mutableCorpus = MutableStateFlow<CorpusState>(CorpusState.Loading)
     val corpus = mutableCorpus.asStateFlow()
     private val mutableMessage = MutableStateFlow<String?>(null)

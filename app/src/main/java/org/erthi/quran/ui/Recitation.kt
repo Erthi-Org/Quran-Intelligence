@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -40,6 +41,7 @@ import org.erthi.quran.QuranViewModel
 import org.erthi.quran.R
 import org.erthi.quran.audio.Playback
 import org.erthi.quran.audio.PlaybackPhase
+import org.erthi.quran.audio.isBundledRecording
 import org.erthi.quran.audio.licensedRecordings
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.ListeningMode
@@ -57,7 +59,9 @@ internal fun RecitationDialog(
     val choices = licensedRecordings.filter { it.chapters[surah.id]?.verseCount == surah.verseCount }
     var selected by rememberSaveable { mutableStateOf(preferred) }
     var choosing by rememberSaveable { mutableStateOf(false) }
-    val recording = licensedRecordings.firstOrNull { it.id == selected } ?: choices.firstOrNull()
+    val recording = licensedRecordings.firstOrNull { it.id == selected }
+        ?: choices.firstOrNull { it.chapters[surah.id]?.full?.let(::isBundledRecording) == true }
+        ?: choices.firstOrNull()
     val chapter = recording?.chapters?.get(surah.id)?.takeIf { it.verseCount == surah.verseCount }
     val downloads by model.recitationStorage.status.collectAsStateWithLifecycle()
     val links = LocalUriHandler.current
@@ -107,7 +111,7 @@ internal fun RecitationDialog(
                             ListeningMode.FROM_AYAH -> "استمع من هذه الآية إلى نهاية السورة"
                             ListeningMode.SURAH -> "استمع للسورة كاملة"
                         }
-                        TextButton(enabled = plan != null, onClick = {
+                        TextButton(modifier = Modifier.testTag("recitation-" + mode.name), enabled = plan != null, onClick = {
                             plan?.let {
                                 model.preferRecording(it.recording.id)
                                 model.recitationPlayer.play(it)
@@ -127,7 +131,9 @@ internal fun RecitationDialog(
                         TextButton(onClick = { links.openUri(it.rights.licenceUrl) }) { Text(it.rights.licence) }
                         val full = it.full
                         val size = full?.size
-                        if (full != null && size != null && it.rights.allowsDownload) {
+                        if (full != null && isBundledRecording(full)) {
+                            Text("السورة متاحة دون اتصال ضمن التطبيق")
+                        } else if (full != null && size != null && it.rights.allowsDownload) {
                             val relevant = downloads?.takeIf { state -> state.audio == full }
                             val active = downloads?.progress?.let { percent -> percent < 100 } == true
                             Text(arNumber((size / 1024).toInt()) + " كيلوبايت")

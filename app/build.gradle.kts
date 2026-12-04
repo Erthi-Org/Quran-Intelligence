@@ -1,3 +1,7 @@
+import java.net.URI
+import java.security.MessageDigest
+import javax.net.ssl.HttpsURLConnection
+
 plugins {
     id("com.android.application")
     kotlin("android")
@@ -45,3 +49,40 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
+// Original CC BY-SA file from the reciter, pinned to the revision used by its Arabic cues.
+val bundledAudio = layout.buildDirectory.dir("generated/licensed-audio/res")
+val stageLicensedFatiha by tasks.registering {
+    val source = "https://upload.wikimedia.org/wikipedia/commons/f/f6/" +
+        "Chapter_1%2C_Al-Fatiha_%28Mujawwad%29_-_Recitation_of_the_Holy_Qur%27an.mp3"
+    val sha256 = "a819a37b86473f01d8f8ed477035bd737bde8530e6efc9486fe9448084bf0bdf"
+    val cache = gradle.gradleUserHomeDir.resolve("erthi-audio/$sha256.mp3")
+    val offline = gradle.startParameter.isOffline
+    inputs.property("recordingSource", source)
+    inputs.property("recordingSha256", sha256)
+    outputs.dir(bundledAudio)
+    doLast {
+        val content = if (cache.isFile) cache.readBytes() else {
+            check(!offline) { "The verified recording is absent from the offline Gradle cache." }
+            val connection = URI(source).toURL().openConnection() as HttpsURLConnection
+            try {
+                connection.instanceFollowRedirects = false
+                connection.connectTimeout = 20_000
+                connection.readTimeout = 20_000
+                connection.setRequestProperty("User-Agent", "ErthiAyat/0.1 (https://github.com/Erthi-Org/Quran-Intelligence)")
+                connection.setRequestProperty("If-Match", "be3b4e105e4b558803febc3d0b02624e")
+                check(connection.responseCode == 200) { "The pinned recording could not be fetched." }
+                connection.inputStream.use { it.readNBytes(1_386_547) }
+            } finally {
+                connection.disconnect()
+            }
+        }
+        val digest = MessageDigest.getInstance("SHA-256").digest(content).joinToString("") { "%02x".format(it) }
+        check(content.size == 1_386_546 && digest == sha256) { "Bundled Al-Fatiha recording integrity check failed." }
+        val destination = bundledAudio.get().file("raw/aaqib_fatiha_mujawwad.mp3").asFile
+        destination.parentFile.mkdirs()
+        destination.writeBytes(content)
+    }
+}
+android.sourceSets.getByName("main").res.srcDir(bundledAudio)
+tasks.named("preBuild") { dependsOn(stageLicensedFatiha) }

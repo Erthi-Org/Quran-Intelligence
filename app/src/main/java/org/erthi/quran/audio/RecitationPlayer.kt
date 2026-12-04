@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.AssetFileDescriptor
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -31,6 +32,7 @@ internal data class Playback(
 
 internal class RecitationPlayer(
     private val context: Context,
+    private val bundled: (AudioFile) -> AssetFileDescriptor? = { null },
     private val downloaded: (AudioFile) -> File?,
 ) : AutoCloseable {
     private val audioManager = context.getSystemService(AudioManager::class.java)
@@ -129,6 +131,12 @@ internal class RecitationPlayer(
             next.setAudioAttributes(attributes)
             next.setOnPreparedListener {
                 if (player === next) {
+                    val requiredEnd = current.plan.tracks.asSequence()
+                        .filter { it.audio == current.track.audio }.mapNotNull { it.endMs }.maxOrNull()
+                    if (requiredEnd != null && next.duration > 0 && next.duration < requiredEnd) {
+                        fail(current)
+                        return@setOnPreparedListener
+                    }
                     ready = true
                     val startAt = current.positionMs.coerceAtLeast(current.track.startMs)
                     if (startAt > 0) {
@@ -172,7 +180,10 @@ internal class RecitationPlayer(
             }
             val audio = current.track.audio
             val local = downloaded(audio)
-            if (local != null) {
+            val resource = if (local == null) bundled(audio) else null
+            if (resource != null) {
+                resource.use { next.setDataSource(it) }
+            } else if (local != null) {
                 next.setDataSource(local.absolutePath)
             } else {
                 val uri = approvedAudioUrl(audio.url)

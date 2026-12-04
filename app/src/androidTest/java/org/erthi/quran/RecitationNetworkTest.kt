@@ -25,7 +25,7 @@ class RecitationNetworkTest {
         val context = test.targetContext
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val storage = RecitationStorage(context, scope)
-        val player = RecitationPlayer(context, storage::localFile)
+        val player = RecitationPlayer(context, downloaded = storage::localFile)
         val recording = licensedRecordings.single { it.id == "aaqib-azeez-mujawwad" }
         val chapter = Surah(1, "الفاتحة", 7)
         val first = AyahRef(1, 1)

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
@@ -77,6 +78,25 @@ class RecitationFlowTest {
             assertEquals(rx, TrafficStats.getUidRxBytes(uid))
             assertEquals(tx, TrafficStats.getUidTxBytes(uid))
         }
+    }
+
+    @Test fun bundledLicensedAyahAndCompleteSurahPlayInTheReader() {
+        compose.waitUntil(150_000) { compose.onAllNodesWithText("٦٢٣٦").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("استكشاف").performClick()
+        compose.onNodeWithText("الفاتحة").performClick()
+        compose.onNodeWithContentDescription("خيارات تلاوة الآية ١").performClick()
+        compose.onNodeWithText("تغيير القارئ").performClick()
+        compose.onNodeWithText("عاقب عزيز · مجود").performClick()
+        compose.onNodeWithText("استمع لهذه الآية").performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("التلاوة قيد التشغيل").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(40_000) { compose.onAllNodesWithText("انتهت التلاوة").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("إيقاف التلاوة").performClick()
+        compose.onNodeWithContentDescription("خيارات تلاوة الآية ١").performClick()
+        compose.onNodeWithTag("recitation-SURAH").performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithText("التلاوة قيد التشغيل").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("إيقاف التلاوة مؤقتًا").performClick()
+        compose.onNodeWithText("التلاوة متوقفة مؤقتًا").assertIsDisplayed()
+        compose.onNodeWithContentDescription("إيقاف التلاوة").performClick()
     }
 
     @Test fun mediaPlayerDecodesLocalAudioAndTransitionsAcrossTimedAyahs() {

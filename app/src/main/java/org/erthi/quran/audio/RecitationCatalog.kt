@@ -1,5 +1,8 @@
 package org.erthi.quran.audio
 
+import android.content.Context
+import android.content.res.AssetFileDescriptor
+import org.erthi.quran.R
 import org.erthi.quran.core.AudioFile
 import org.erthi.quran.core.AyahTiming
 import org.erthi.quran.core.RecitationChapter
@@ -76,3 +79,8 @@ internal val licensedRecordings = listOf(
         ),
     ),
 )
+
+internal fun isBundledRecording(audio: AudioFile): Boolean = audio == mujawwadFatiha
+
+internal fun openBundledRecording(context: Context, audio: AudioFile): AssetFileDescriptor? =
+    if (isBundledRecording(audio)) context.resources.openRawResourceFd(R.raw.aaqib_fatiha_mujawwad) else null

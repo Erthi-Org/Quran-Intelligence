@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -38,6 +39,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,9 +76,12 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.erthi.quran.QuranViewModel
+import org.erthi.quran.audio.PlaybackPhase
 import org.erthi.quran.core.ArabicText
 import org.erthi.quran.core.Ayah
 import org.erthi.quran.core.AyahRef
@@ -96,6 +101,7 @@ internal fun ReadingPanes(
     onBookmark: (AyahRef, Boolean) -> Unit,
     onNavigate: (AyahRef) -> Unit,
     hint: String,
+    model: QuranViewModel,
     list: @Composable ((AyahRef) -> Unit) -> Unit,
 ) {
     var surah by rememberSaveable { mutableStateOf(0) }
@@ -115,7 +121,7 @@ internal fun ReadingPanes(
                         Text("سورة ${selected.name}", Modifier.padding(16.dp).semantics { heading() },
                             style = MaterialTheme.typography.titleLarge)
                         androidx.compose.runtime.key(surah, verse) {
-                            ReaderScreen(index, AyahRef(surah, verse), settings.readerScale, bookmarks, onBookmark)
+                            ReaderScreen(index, AyahRef(surah, verse), settings.readerScale, bookmarks, onBookmark, model, settings.preferredRecording)
                         }
                     }
                 }
@@ -184,6 +190,8 @@ internal fun ReaderScreen(
     scale: Float,
     bookmarks: Set<AyahRef>,
     onBookmark: (AyahRef, Boolean) -> Unit,
+    model: QuranViewModel,
+    preferredRecording: String?,
 ) {
     val surah = index.corpus.surahs.getOrNull(reference.surah - 1)
     val ayahs = index.ayahs(reference.surah)
@@ -198,6 +206,15 @@ internal fun ReaderScreen(
     var jump by rememberSaveable { mutableStateOf("") }
     var jumpError by rememberSaveable { mutableStateOf(false) }
     val jumpFocus = remember { FocusRequester() }
+    val playback by model.recitationPlayer.playback.collectAsStateWithLifecycle()
+    val playing = playback?.takeIf { it.phase == PlaybackPhase.PLAYING }?.track?.reference
+    var listeningVerse by rememberSaveable(reference) { mutableStateOf<Int?>(null) }
+    var chapterEntry by rememberSaveable(reference) { mutableStateOf(false) }
+    listeningVerse?.let { number ->
+        RecitationDialog(model, surah, AyahRef(surah.id, number), preferredRecording, chapterEntry) {
+            listeningVerse = null
+        }
+    }
     fun jumpToVerse() {
         val verse = parseNumber(jump)
         jumpError = verse == null || verse !in 1..surah.verseCount
@@ -218,6 +235,10 @@ internal fun ReaderScreen(
                 )
                 Button(onClick = ::jumpToVerse, modifier = Modifier.focusRequester(jumpFocus)) { Text("انتقل") }
             }
+            TextButton(onClick = {
+                chapterEntry = true
+                listeningVerse = 1
+            }) { Text("استمع للسورة كاملة") }
             LazyColumn(state = list, contentPadding = PaddingValues(vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(ayahs, key = { it.ref.verse }) { ayah ->
@@ -228,8 +249,9 @@ internal fun ReaderScreen(
                     val saved = ayah.ref in bookmarks
                     Card(
                         shape = RoundedCornerShape(18.dp), border = BorderStroke(
-                            if (ayah.ref == reference) 2.dp else 1.dp,
-                            if (ayah.ref == reference) Gold else MaterialTheme.colorScheme.outlineVariant,
+                            if (ayah.ref == playing) 3.dp else if (ayah.ref == reference) 2.dp else 1.dp,
+                            if (ayah.ref == playing) MaterialTheme.colorScheme.primary
+                            else if (ayah.ref == reference) Gold else MaterialTheme.colorScheme.outlineVariant,
                         ),
                     ) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
@@ -246,7 +268,14 @@ internal fun ReaderScreen(
                                 Text(ayah.text, Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp),
                                     fontFamily = Amiri, fontSize = (29 * scale).sp, lineHeight = (48 * scale).sp)
                             }
+                            if (ayah.ref == playing) Text("تُتلى الآن", style = MaterialTheme.typography.labelMedium)
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(onClick = {
+                                    chapterEntry = false
+                                    listeningVerse = ayah.ref.verse
+                                }) {
+                                    Icon(Icons.Outlined.Headphones, "خيارات تلاوة الآية " + arNumber(ayah.ref.verse))
+                                }
                                 IconButton(onClick = {
                                     copyText(context, "الآية", "${ayah.text}\n[${surah.name}: ${arNumber(ayah.ref.verse)}]\nTanzil Project · https://tanzil.net/")
                                 }) { Icon(Icons.Outlined.ContentCopy, "نسخ الآية ${arNumber(ayah.ref.verse)} مع المرجع") }

@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.erthi.quran.audio.RecitationPlayer
+import org.erthi.quran.audio.RecitationStorage
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.QuranIndex
 import org.erthi.quran.core.SearchMode
@@ -36,6 +38,8 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as ErthiApplication
     private val database = app.database
     private val settings = app.settings
+    internal val recitationStorage = RecitationStorage(app, viewModelScope)
+    internal val recitationPlayer = RecitationPlayer(app, recitationStorage::localFile)
     private val mutableCorpus = MutableStateFlow<CorpusState>(CorpusState.Loading)
     val corpus = mutableCorpus.asStateFlow()
     private val mutableMessage = MutableStateFlow<String?>(null)
@@ -80,6 +84,13 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     fun changeScale(value: Float) = update { settings.setScale(value) }
     fun changeAppearance(value: Appearance) = update { settings.setAppearance(value) }
     fun changeSearchMode(value: SearchMode) = update { settings.setMode(value) }
+    internal fun preferRecording(id: String) = update { settings.setRecording(id) }
+
+    override fun onCleared() {
+        recitationPlayer.close()
+        super.onCleared()
+    }
+
     fun clearPersonalData() = update {
         corpusLoad?.join()
         database.bookmarks().clear()

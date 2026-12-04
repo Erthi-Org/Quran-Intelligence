@@ -39,7 +39,7 @@ class PrivacyFlowTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val uid = context.applicationInfo.uid
         val networkBefore = traffic(uid)
-        assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission("android.permission.INTERNET"))
+        assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission("android.permission.INTERNET"))
         compose.waitUntil(150_000) { compose.onAllNodesWithText("٦٢٣٦").fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNodeWithText("استكشاف").performClick()

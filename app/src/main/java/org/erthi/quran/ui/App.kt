@@ -94,6 +94,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
     val corpus by model.corpus.collectAsStateWithLifecycle()
     val bookmarks by model.bookmarks.collectAsStateWithLifecycle()
     val notice by model.message.collectAsStateWithLifecycle()
+    val playback by model.recitationPlayer.playback.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
     LaunchedEffect(notice) { notice?.let { snackbars.showSnackbar(it); model.clearMessage() } }
     val currentTab = Tab.entries.firstOrNull { tab ->
@@ -143,8 +144,10 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                 )
             },
             bottomBar = {
-                if (!wide && currentTab != null) {
-                    BottomTabs(currentTab, tabsPerRow, ::select)
+                Column {
+                    val hasTabs = !wide && currentTab != null
+                    playback?.let { RecitationBar(model, it, aboveTabs = hasTabs) }
+                    if (!wide && currentTab != null) BottomTabs(currentTab, tabsPerRow, ::select)
                 }
             },
         ) { padding ->
@@ -175,7 +178,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                     composable(Tab.EXPLORE.route) {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             ReadingPanes(index, settings, saved, model::bookmark, ::reader,
-                                "اختر سورةً لعرضها هنا") { open -> SurahIndexScreen(index, open) }
+                                "اختر سورةً لعرضها هنا", model) { open -> SurahIndexScreen(index, open) }
                         }
                     }
                     composable(Tab.BOOKMARKS.route) {
@@ -189,7 +192,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                     composable("search?query={query}", arguments = listOf(navArgument("query") { defaultValue = "" })) { route ->
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             ReadingPanes(index, settings, saved, model::bookmark, ::reader,
-                                "اختر نتيجةً لعرض الآية هنا") { open ->
+                                "اختر نتيجةً لعرض الآية هنا", model) { open ->
                                 SearchScreen(index, route.arguments?.getString("query").orEmpty(), settings.searchMode,
                                     model::changeSearchMode, open)
                             }
@@ -202,7 +205,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             val id = route.arguments?.getInt("surah") ?: 0
                             val verse = route.arguments?.getInt("verse") ?: 0
-                            ReaderScreen(index, AyahRef(id, verse), settings.readerScale, saved, model::bookmark)
+                            ReaderScreen(index, AyahRef(id, verse), settings.readerScale, saved, model::bookmark, model, settings.preferredRecording)
                         }
                     }
                     composable("statistics") {

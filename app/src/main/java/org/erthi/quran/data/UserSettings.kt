@@ -18,6 +18,7 @@ data class UserSettings(
     val readerScale: Float = 1f,
     val appearance: Appearance = Appearance.SYSTEM,
     val searchMode: SearchMode = SearchMode.NORMALIZED,
+    val preferredRecording: String? = null,
 )
 
 private val Context.settings by preferencesDataStore(
@@ -30,6 +31,7 @@ class SettingsRepository(context: Context) {
     private val scale = floatPreferencesKey("reader_scale")
     private val theme = stringPreferencesKey("appearance")
     private val mode = stringPreferencesKey("search_mode")
+    private val recording = stringPreferencesKey("preferred_recitation")
     val values = storage.data.catch {
         if (it is IOException) emit(emptyPreferences()) else throw it
     }.map { values ->
@@ -37,11 +39,13 @@ class SettingsRepository(context: Context) {
             values[scale]?.takeIf(Float::isFinite)?.coerceIn(0.85f, 1.75f) ?: 1f,
             Appearance.entries.firstOrNull { it.name == values[theme] } ?: Appearance.SYSTEM,
             SearchMode.entries.firstOrNull { it.name == values[mode] } ?: SearchMode.NORMALIZED,
+            values[recording],
         )
     }
 
     suspend fun setScale(value: Float) { storage.edit { it[scale] = value.coerceIn(0.85f, 1.75f) } }
     suspend fun setAppearance(value: Appearance) { storage.edit { it[theme] = value.name } }
     suspend fun setMode(value: SearchMode) { storage.edit { it[mode] = value.name } }
+    suspend fun setRecording(id: String) { storage.edit { it[recording] = id } }
     suspend fun clear() { storage.edit { it.clear() } }
 }

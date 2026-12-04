@@ -67,6 +67,7 @@ internal fun Home(
     onRetry: () -> Unit,
     onStatistics: () -> Unit,
     onCompare: () -> Unit,
+    onWords: () -> Unit,
     onRead: (AyahRef) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -133,7 +134,7 @@ internal fun Home(
                 )
                 HomePair(
                     { FeatureTile("الكلمات والجذور", Icons.Outlined.TextFields,
-                        Color(0xFF6F4E24), it, null) },
+                        Color(0xFF6F4E24), it, onWords) },
                     { FeatureTile("المقارنات", Icons.Outlined.Balance,
                         Color(0xFF51416B), it, onCompare) },
                 )
@@ -209,15 +210,13 @@ private fun FeatureTile(
     icon: ImageVector,
     color: Color,
     modifier: Modifier,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(18.dp)
     val colors = CardDefaults.cardColors(
         containerColor = MaterialTheme.colorScheme.surface,
-        disabledContainerColor = MaterialTheme.colorScheme.surface,
-        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    Card(onClick = { onClick?.invoke() }, modifier = modifier, enabled = onClick != null,
+    Card(onClick = onClick, modifier = modifier,
         shape = shape, colors = colors, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Box(Modifier.fillMaxWidth()) {
             Lattice(Modifier.matchParentSize(), Gold.copy(alpha = .10f))

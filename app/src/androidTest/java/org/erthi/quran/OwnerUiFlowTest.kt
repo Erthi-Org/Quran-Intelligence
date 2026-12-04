@@ -16,7 +16,7 @@ class OwnerUiFlowTest {
     @Test fun compactHomeOpensStatisticsAndSource() {
         compose.waitUntil(150_000) { compose.onAllNodesWithText("٦٢٣٦").fetchSemanticsNodes().isNotEmpty() }
         listOf("البحث القرآني", "إحصاءات القرآن", "الكلمات والجذور", "المقارنات").forEach {
-            compose.onNodeWithText(it).assertIsDisplayed()
+            compose.onAllNodesWithText(it)[0].assertIsDisplayed()
         }
         compose.onNodeWithText("إحصاءات القرآن").performClick()
         compose.onNodeWithText("٦٢٣٦ آية · ٧٧٤٣٣ كلمة · ٣٢٥٣٨٦ حرف").assertIsDisplayed()

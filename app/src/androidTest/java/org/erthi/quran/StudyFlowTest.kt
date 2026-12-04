@@ -1,0 +1,62 @@
+package org.erthi.quran
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import org.junit.Rule
+import org.junit.Test
+
+class StudyFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test fun morphologySearchOpensTheSameVerseAndReportsRootsAndForms() {
+        awaitText("٦٢٣٦")
+        compose.onAllNodesWithText("الكلمات والجذور")[0].performClick()
+        compose.onNodeWithText("الكلمة").performTextInput("نَعْبُدُ")
+        compose.waitUntil(45_000) {
+            compose.onAllNodesWithText("جارٍ تحميل الفهرس المحلي…").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithText("اعرض النتائج").performClick()
+        compose.onNodeWithText("الجذور المسجّلة · عبد").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("الفاتحة · الآية ٥").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("سورة الفاتحة، الآية ٥").assertIsDisplayed()
+        compose.onNodeWithContentDescription("تفسير الآية ٥").performScrollTo().performClick()
+        awaitText("مصدر التفسير · CC BY 4.0")
+        compose.onNodeWithText("المختصر في تفسير القرآن الكريم").assertIsDisplayed()
+        compose.onNodeWithContentDescription("رجوع").performClick()
+        compose.onNodeWithContentDescription("سورة الفاتحة، الآية ٥").assertIsDisplayed()
+    }
+
+    @Test fun studyHubSupportsTafsirBrowseHadithSearchAndDhikrCounter() {
+        awaitText("٦٢٣٦")
+        compose.onNodeWithText("زاد المسلم").performClick()
+        compose.onNodeWithText("التفسير").performClick()
+        compose.onNodeWithText("اسم السورة أو رقمها").performTextInput("الإخلاص")
+        compose.onNodeWithText("١١٢").performClick()
+        compose.onNodeWithText("الآية ١").performClick()
+        compose.onNodeWithText("الإخلاص · الآية ١").assertIsDisplayed()
+        repeat(3) { compose.onNodeWithContentDescription("رجوع").performClick() }
+        compose.onNodeWithText("الأحاديث القدسية").performClick()
+        compose.onNodeWithText("ابحث في الأحاديث القدسية").performTextInput("الظلم")
+        awaitText("تحريم الظلم")
+        compose.onNodeWithText("تحريم الظلم").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("رجوع").performClick()
+        compose.onNodeWithText("الأذكار").performClick()
+        awaitText("سيّد الاستغفار")
+        compose.onNodeWithText("بعد الصلاة").performClick()
+        compose.onNodeWithText("العدّاد").performScrollTo().performClick()
+        compose.onNodeWithText("سجّل تكرارًا").performScrollTo().performClick()
+        compose.onNodeWithText("العدد · ١ من ٣٣").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("إعادة ضبط العدّاد").performScrollTo().performClick()
+        compose.onNodeWithText("العدد · ٠ من ٣٣").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun awaitText(text: String) {
+        compose.waitUntil(150_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+}

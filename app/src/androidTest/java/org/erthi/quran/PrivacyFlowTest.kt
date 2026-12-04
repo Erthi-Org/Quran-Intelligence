@@ -10,6 +10,8 @@ import android.net.Uri
 import android.provider.MediaStore
 import java.io.FileNotFoundException
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasContentDescription
@@ -54,11 +56,12 @@ class PrivacyFlowTest {
         compose.onNodeWithText("الإعدادات").performClick()
         choose("داكن")
         choose("مطابق")
+        awaitSelected("مطابق")
         compose.activityRule.scenario.recreate()
         compose.waitUntil(20_000) { compose.onAllNodesWithText("داكن").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("داكن").assertIsSelected()
+        awaitSelected("داكن")
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("مطابق"))
-        compose.onNodeWithText("مطابق").assertIsSelected()
+        awaitSelected("مطابق")
 
         val resolver = context.contentResolver
         val downloads = MediaStore.Downloads.EXTERNAL_CONTENT_URI
@@ -128,6 +131,12 @@ class PrivacyFlowTest {
     @After fun resetPreferencesForOtherTests() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as ErthiApplication
         app.settings.clear()
+    }
+
+    private fun awaitSelected(label: String) {
+        val selected = hasText(label) and SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
+        compose.waitUntil(20_000) { compose.onAllNodes(selected).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(label).assertIsSelected()
     }
 
     private fun choose(label: String) {

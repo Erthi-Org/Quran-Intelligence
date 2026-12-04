@@ -18,7 +18,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LibraryBooks
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -71,6 +73,8 @@ import org.erthi.quran.data.UserSettings
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     HOME("home", "الرئيسية", Icons.Outlined.Home),
     EXPLORE("explore", "استكشاف", Icons.Outlined.Explore),
+    WORDS("words", "الكلمات والجذور", Icons.Outlined.TextFields),
+    STUDY("study", "زاد المسلم", Icons.Outlined.LibraryBooks),
     BOOKMARKS("bookmarks", "المحفوظات", Icons.Outlined.BookmarkBorder),
     SETTINGS("settings", "الإعدادات", Icons.Outlined.Settings),
 }
@@ -78,6 +82,13 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
 private val titles = mapOf(
     "search?query={query}" to "البحث القرآني",
     "reader/{surah}/{verse}" to "المصحف",
+    "words" to "الكلمات والجذور",
+    "study" to "زاد المسلم",
+    "tafsir" to "التفسير",
+    "tafsir/verses/{surah}" to "آيات التفسير",
+    "tafsir/ayah/{surah}/{verse}" to "تفسير الآية",
+    "hadith" to "الأحاديث القدسية",
+    "dhikr" to "الأذكار",
     "statistics" to "إحصاءات القرآن",
     "compare" to "المقارنات",
     "source" to "المصدر وطريقة الحساب",
@@ -103,6 +114,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
         entry?.destination?.hierarchy?.any { it.route == tab.route } == true
     }
     fun reader(ref: AyahRef) = nav.navigate("reader/${ref.surah}/${ref.verse}") { launchSingleTop = true }
+    fun tafsir(ref: AyahRef) = nav.navigate("tafsir/ayah/${ref.surah}/${ref.verse}")
     fun search(query: String) = nav.navigate("search?query=${Uri.encode(query)}") { launchSingleTop = true }
     fun select(tab: Tab) {
         nav.navigate(tab.route) {
@@ -120,7 +132,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 710.dp
-        val tabsPerRow = if (maxWidth < (250 * LocalDensity.current.fontScale).dp) 2 else 4
+        val tabsPerRow = if (maxWidth < (Tab.entries.size * 57 * LocalDensity.current.fontScale).dp) 3 else Tab.entries.size
         val view = LocalView.current
         val light = when (settings.appearance) {
             Appearance.SYSTEM -> !isSystemInDarkTheme()
@@ -173,15 +185,43 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                             corpus, onSearch = ::search, onRetry = { model.loadCorpus() },
                             onStatistics = { nav.navigate("statistics") },
                             onCompare = { nav.navigate("compare") },
+                            onWords = { select(Tab.WORDS) },
                             onRead = { reader(it) },
                         )
                     }
                     composable(Tab.EXPLORE.route) {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             ReadingPanes(index, settings, saved, model::bookmark, ::reader,
-                                "اختر سورةً لعرضها هنا", model) { open -> SurahIndexScreen(index, open) }
+                                "اختر سورةً لعرضها هنا", model, ::tafsir) { open -> SurahIndexScreen(index, open) }
                         }
                     }
+                    composable(Tab.WORDS.route) {
+                        RequireCorpus(corpus, { model.loadCorpus() }) { index -> MorphologyScreen(index, ::reader) }
+                    }
+                    composable(Tab.STUDY.route) {
+                        StudyScreen({ nav.navigate("tafsir") }, { nav.navigate("hadith") }, { nav.navigate("dhikr") })
+                    }
+                    composable("tafsir") {
+                        RequireCorpus(corpus, { model.loadCorpus() }) { index ->
+                            TafsirSurahs(index) { nav.navigate("tafsir/verses/$it") }
+                        }
+                    }
+                    composable("tafsir/verses/{surah}", arguments = listOf(navArgument("surah") { type = NavType.IntType })) { route ->
+                        RequireCorpus(corpus, { model.loadCorpus() }) { index ->
+                            TafsirVerses(index, route.arguments?.getInt("surah") ?: 0, ::tafsir)
+                        }
+                    }
+                    composable("tafsir/ayah/{surah}/{verse}", arguments = listOf(
+                        navArgument("surah") { type = NavType.IntType },
+                        navArgument("verse") { type = NavType.IntType },
+                    )) { route ->
+                        RequireCorpus(corpus, { model.loadCorpus() }) { index ->
+                            val ref = AyahRef(route.arguments?.getInt("surah") ?: 0, route.arguments?.getInt("verse") ?: 0)
+                            TafsirDetail(index, ref)
+                        }
+                    }
+                    composable("hadith") { HadithScreen() }
+                    composable("dhikr") { DhikrScreen() }
                     composable(Tab.BOOKMARKS.route) {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             BookmarksScreen(index, bookmarks, ::reader) { model.bookmark(it, false) }
@@ -199,7 +239,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                     composable("search?query={query}", arguments = listOf(navArgument("query") { defaultValue = "" })) { route ->
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             ReadingPanes(index, settings, saved, model::bookmark, ::reader,
-                                "اختر نتيجةً لعرض الآية هنا", model) { open ->
+                                "اختر نتيجةً لعرض الآية هنا", model, ::tafsir) { open ->
                                 SearchScreen(index, route.arguments?.getString("query").orEmpty(), settings.searchMode,
                                     model::changeSearchMode, open)
                             }
@@ -212,7 +252,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                         RequireCorpus(corpus, { model.loadCorpus() }) { index ->
                             val id = route.arguments?.getInt("surah") ?: 0
                             val verse = route.arguments?.getInt("verse") ?: 0
-                            ReaderScreen(index, AyahRef(id, verse), settings.readerScale, saved, model::bookmark, model, settings.preferredRecording)
+                            ReaderScreen(index, AyahRef(id, verse), settings.readerScale, saved, model::bookmark, model, settings.preferredRecording, ::tafsir)
                         }
                     }
                     composable("statistics") {

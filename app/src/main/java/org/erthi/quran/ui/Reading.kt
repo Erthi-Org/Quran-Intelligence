@@ -102,6 +102,7 @@ internal fun ReadingPanes(
     onNavigate: (AyahRef) -> Unit,
     hint: String,
     model: QuranViewModel,
+    onTafsir: (AyahRef) -> Unit,
     list: @Composable ((AyahRef) -> Unit) -> Unit,
 ) {
     var surah by rememberSaveable { mutableStateOf(0) }
@@ -121,7 +122,7 @@ internal fun ReadingPanes(
                         Text("سورة ${selected.name}", Modifier.padding(16.dp).semantics { heading() },
                             style = MaterialTheme.typography.titleLarge)
                         androidx.compose.runtime.key(surah, verse) {
-                            ReaderScreen(index, AyahRef(surah, verse), settings.readerScale, bookmarks, onBookmark, model, settings.preferredRecording)
+                            ReaderScreen(index, AyahRef(surah, verse), settings.readerScale, bookmarks, onBookmark, model, settings.preferredRecording, onTafsir)
                         }
                     }
                 }
@@ -192,6 +193,7 @@ internal fun ReaderScreen(
     onBookmark: (AyahRef, Boolean) -> Unit,
     model: QuranViewModel,
     preferredRecording: String?,
+    onTafsir: (AyahRef) -> Unit,
 ) {
     val surah = index.corpus.surahs.getOrNull(reference.surah - 1)
     val ayahs = index.ayahs(reference.surah)
@@ -284,6 +286,9 @@ internal fun ReaderScreen(
                                         (if (saved) "إزالة حفظ الآية " else "حفظ الآية ") + arNumber(ayah.ref.verse))
                                 }
                             }
+                            TextButton(onClick = { onTafsir(ayah.ref) }, modifier = Modifier.semantics {
+                                contentDescription = "تفسير الآية " + arNumber(ayah.ref.verse)
+                            }) { Text("تفسير الآية") }
                         }
                     }
                 }

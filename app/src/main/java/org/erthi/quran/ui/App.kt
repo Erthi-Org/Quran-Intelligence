@@ -131,7 +131,9 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
         activeIndex?.corpus?.surahs?.firstOrNull { it.id == id }?.let { "سورة ${it.name}" } ?: "المصحف"
     } else titles[entry?.destination?.route]
 
-    val keyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val route = entry?.destination?.route
+    val enteringText = (route == "contact" || route == "search?query={query}") &&
+        WindowInsets.ime.getBottom(LocalDensity.current) > 0
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 710.dp
         val tabsPerRow = if (maxWidth < (Tab.entries.size * 57 * LocalDensity.current.fontScale).dp) 3 else Tab.entries.size
@@ -162,7 +164,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
             bottomBar = {
                 Column {
                     val hasTabs = !wide && currentTab != null
-                    if (!keyboardOpen) playback?.let { RecitationBar(model, it, aboveTabs = hasTabs) }
+                    if (!enteringText) playback?.let { RecitationBar(model, it, aboveTabs = hasTabs) }
                     if (!wide && currentTab != null) BottomTabs(currentTab, tabsPerRow, ::select)
                 }
             },

@@ -208,7 +208,8 @@ internal fun DhikrScreen() {
                         progress.edit().putInt(key, value).putString("position:$section", entry.reference).apply()
                     }
                     entry.repeat?.let { Text("التكرار · ${arNumber(it)}" + if (entry.perPhrase) " لكل صيغة" else "") }
-                    FilterChip(showCounter, { showCounter = !showCounter }, { Text("العدّاد") })
+                    FilterChip(showCounter, { showCounter = !showCounter }, { Text("العدّاد") },
+                        modifier = Modifier.testTag("dhikr-counter:${entry.reference}"))
                     if (showCounter) {
                         Text("العدد · ${arNumber(count)}" + (entry.repeat?.let { " من ${arNumber(it)}" } ?: ""),
                             Modifier.semantics { liveRegion = LiveRegionMode.Polite })

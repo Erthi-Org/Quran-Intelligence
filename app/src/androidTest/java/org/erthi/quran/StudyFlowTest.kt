@@ -62,7 +62,7 @@ class StudyFlowTest {
         compose.onNodeWithText("الأذكار").performClick()
         awaitText("سيّد الاستغفار")
         compose.onNodeWithText("بعد الصلاة").performScrollTo().performClick()
-        compose.onNodeWithText("العدّاد").performScrollTo().performClick()
+        compose.onNodeWithTag("dhikr-counter:صحيح مسلم 597a").performScrollTo().performClick()
         compose.onNodeWithText("سجّل تكرارًا").performScrollTo().performClick()
         compose.onNodeWithText("العدد · ١ من ٣٣").performScrollTo().assertIsDisplayed()
         compose.activityRule.scenario.recreate()
@@ -70,7 +70,7 @@ class StudyFlowTest {
         awaitText("أكمل من حيث توقفت")
         compose.onNodeWithText("أكمل من حيث توقفت").performScrollTo().performClick()
         if (compose.onAllNodesWithText("العدد · ١ من ٣٣").fetchSemanticsNodes().isEmpty()) {
-            compose.onNodeWithText("العدّاد").performScrollTo().performClick()
+            compose.onNodeWithTag("dhikr-counter:صحيح مسلم 597a").performScrollTo().performClick()
         }
         compose.onNodeWithText("العدد · ١ من ٣٣").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("إعادة ضبط العدّاد").performScrollTo().performClick()

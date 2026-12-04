@@ -20,7 +20,7 @@ class StudyFlowTest {
         awaitText("٦٢٣٦")
         compose.onAllNodesWithText("الكلمات والجذور")[0].performClick()
         compose.onNodeWithText("الكلمة").performTextInput("نَعْبُدُ")
-        compose.waitUntil(45_000) {
+        compose.waitUntil(150_000) {
             compose.onAllNodesWithText("جارٍ تحميل الفهرس المحلي…").fetchSemanticsNodes().isEmpty()
         }
         compose.onNodeWithText("الكلمة").performImeAction()

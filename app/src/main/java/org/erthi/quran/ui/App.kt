@@ -196,7 +196,7 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                         }
                     }
                     composable(Tab.WORDS.route) {
-                        RequireCorpus(corpus, { model.loadCorpus() }) { index -> MorphologyScreen(index, ::reader) }
+                        RequireCorpus(corpus, { model.loadCorpus() }) { index -> MorphologyScreen(model, index, ::reader) }
                     }
                     composable(Tab.STUDY.route) {
                         StudyScreen({ nav.navigate("tafsir") }, { nav.navigate("hadith") }, { nav.navigate("dhikr") })

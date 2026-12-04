@@ -9,6 +9,7 @@ import kotlinx.coroutines.cancel
 import org.erthi.quran.audio.PlaybackPhase
 import org.erthi.quran.audio.RecitationPlayer
 import org.erthi.quran.audio.RecitationStorage
+import org.erthi.quran.audio.fetchFoundationTimings
 import org.erthi.quran.audio.foundationRecordings
 import org.erthi.quran.audio.licensedRecordings
 import org.erthi.quran.core.AyahRef
@@ -81,6 +82,16 @@ class RecitationNetworkTest {
                         if (single) {
                             assertEquals(reference, player.playback.value?.track?.reference)
                             await(30_000) { player.playback.value?.track?.reference == AyahRef(1, 7) }
+                        } else {
+                            test.runOnMainSync { player.stop() }
+                            val timed = fetchFoundationTimings(recording, chapter)
+                            val clip = requireNotNull(timed.plan(chapter, reference, ListeningMode.AYAH))
+                            val from = requireNotNull(timed.plan(chapter, reference, ListeningMode.FROM_AYAH))
+                            assertEquals(reference, clip.tracks.single().reference)
+                            assertEquals(listOf(reference, AyahRef(1, 7)), from.tracks.map { it.reference })
+                            test.runOnMainSync { player.play(clip) }
+                            await(30_000) { player.playback.value?.phase == PlaybackPhase.PLAYING }
+                            await(20_000) { player.playback.value?.phase == PlaybackPhase.FINISHED }
                         }
                         println("ERTHI_HTTPS_RECITER ${recording.id} playing")
                     } else {

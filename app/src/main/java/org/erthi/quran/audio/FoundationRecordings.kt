@@ -1,10 +1,15 @@
 package org.erthi.quran.audio
 
+import java.io.IOException
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
 import org.erthi.quran.core.AudioFile
+import org.erthi.quran.core.AyahTiming
 import org.erthi.quran.core.RecitationChapter
 import org.erthi.quran.core.ReciterRecording
 import org.erthi.quran.core.RecordingPermission
 import org.erthi.quran.core.Surah
+import org.json.JSONObject
 
 private const val ChapterHost = "https://download.quranicaudio.com"
 private const val TablawiPath = "/everyayah/Mohammad_al_Tablaway_128kbps/"
@@ -46,6 +51,52 @@ internal fun foundationRecordings(surahs: List<Surah>): List<ReciterRecording> {
             )
         },
     )
+}
+
+internal fun fetchFoundationTimings(recording: ReciterRecording, surah: Surah): ReciterRecording {
+    val source = chapterRecordings.first { recording.id == "qf-${it.id}" }
+    @Suppress("DEPRECATION")
+    val url = URL("https://api.quran.com/api/v4/chapter_recitations/${source.source}/${surah.id}?segments=true")
+    val request = url.openConnection() as HttpsURLConnection
+    try {
+        request.instanceFollowRedirects = false
+        request.connectTimeout = 10_000
+        request.readTimeout = 10_000
+        request.setRequestProperty("Accept", "application/json")
+        request.setRequestProperty("User-Agent", "ErthiAyat/0.1 (https://github.com/Erthi-Org/Quran-Intelligence)")
+        if (request.responseCode != 200) throw IOException("Recitation timing is unavailable")
+        val json = request.inputStream.bufferedReader().use { input ->
+            val buffer = CharArray(8_192)
+            buildString {
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    require(length + count <= 2_000_000) { "Recitation timing response is too large" }
+                    append(buffer, 0, count)
+                }
+            }
+        }
+        return applyFoundationTimings(recording, surah, json)
+    } finally {
+        request.disconnect()
+    }
+}
+
+internal fun applyFoundationTimings(recording: ReciterRecording, surah: Surah, json: String): ReciterRecording {
+    val chapter = recording.chapters.getValue(surah.id)
+    val audio = requireNotNull(chapter.full)
+    val metadata = JSONObject(json).getJSONObject("audio_file")
+    require(metadata.getInt("chapter_id") == surah.id)
+    val sourceAudio = metadata.getString("audio_url").replace("/year1440//", "/year1440/")
+    require(approvedAudioUrl(sourceAudio) == approvedAudioUrl(audio.url))
+    val matches = metadata.getJSONArray("timestamps")
+    require(matches.length() == surah.verseCount && chapter.verseCount == surah.verseCount)
+    val cues = List(matches.length()) { index ->
+        val item = matches.getJSONObject(index)
+        require(item.getString("verse_key") == "${surah.id}:${index + 1}")
+        AyahTiming(item.getInt("timestamp_from"), item.getInt("timestamp_to"))
+    }
+    return recording.copy(chapters = recording.chapters + (surah.id to chapter.copy(timings = cues)))
 }
 
 internal val ReciterRecording.requiresFoundationConsent: Boolean get() = id.startsWith("qf-")

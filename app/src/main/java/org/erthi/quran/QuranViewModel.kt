@@ -7,6 +7,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,7 @@ import org.erthi.quran.audio.RecitationPlayer
 import org.erthi.quran.audio.RecitationStorage
 import org.erthi.quran.audio.openBundledRecording
 import org.erthi.quran.core.AyahRef
+import org.erthi.quran.core.Morphology
 import org.erthi.quran.core.QuranIndex
 import org.erthi.quran.core.SearchMode
 import org.erthi.quran.core.VerifiedCorpus
@@ -41,6 +43,12 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
     private val settings = app.settings
     internal val recitationStorage = RecitationStorage(app, viewModelScope)
     internal val recitationPlayer = RecitationPlayer(app, { openBundledRecording(app, it) }, recitationStorage::localFile)
+    internal val morphology by lazy {
+        viewModelScope.async(Dispatchers.IO) {
+            // AGP expands the compressed asset while merging Android assets.
+            runCatching { app.assets.open("study/qac-morphology-0.4.txt").bufferedReader().useLines(Morphology::read) }
+        }
+    }
     private val mutableCorpus = MutableStateFlow<CorpusState>(CorpusState.Loading)
     val corpus = mutableCorpus.asStateFlow()
     private val mutableMessage = MutableStateFlow<String?>(null)

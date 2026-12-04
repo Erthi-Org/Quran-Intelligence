@@ -24,35 +24,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import org.erthi.quran.QuranViewModel
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.Morphology
 import org.erthi.quran.core.QuranIndex
 
 @Composable
-internal fun MorphologyScreen(quran: QuranIndex, onRead: (AyahRef) -> Unit) {
-    val context = LocalContext.current
+internal fun MorphologyScreen(model: QuranViewModel, quran: QuranIndex, onRead: (AyahRef) -> Unit) {
     val uri = LocalUriHandler.current
     val focus = LocalFocusManager.current
     var byRoot by rememberSaveable { mutableStateOf(false) }
     var showForms by rememberSaveable { mutableStateOf(true) }
     var input by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
-    val load by produceState<Result<Morphology>?>(null, context.applicationContext) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                // AGP expands the source .gz asset while merging Android assets.
-                context.assets.open("study/qac-morphology-0.4.txt").bufferedReader().useLines(Morphology::read)
-            }
-        }
+    val load by produceState<Result<Morphology>?>(null, model) {
+        value = model.morphology.await()
     }
     val index = load?.getOrNull()
     val matches = remember(query, byRoot, index) { if (byRoot) index?.root(query).orEmpty() else index?.word(query).orEmpty() }

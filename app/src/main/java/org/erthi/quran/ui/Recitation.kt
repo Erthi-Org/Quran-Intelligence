@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -39,16 +40,22 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.erthi.quran.QuranViewModel
 import org.erthi.quran.R
 import org.erthi.quran.audio.Playback
 import org.erthi.quran.audio.PlaybackPhase
+import org.erthi.quran.audio.fetchFoundationTimings
 import org.erthi.quran.audio.foundationRecordings
 import org.erthi.quran.audio.isBundledRecording
 import org.erthi.quran.audio.licensedRecordings
 import org.erthi.quran.audio.requiresFoundationConsent
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.ListeningMode
+import org.erthi.quran.core.ReciterRecording
 import org.erthi.quran.core.Surah
 
 @Composable
@@ -71,6 +78,12 @@ internal fun RecitationDialog(
     val chapter = recording?.chapters?.get(surah.id)?.takeIf { it.verseCount == surah.verseCount }
     val foundation = recording?.requiresFoundationConsent == true
     val allowedToPlay = !foundation || foundationConsent == recording.id
+    val scope = rememberCoroutineScope()
+    var timing by remember(recording?.id, surah.id) { mutableStateOf<ReciterRecording?>(null) }
+    var timingBusy by remember(recording?.id, surah.id) { mutableStateOf(false) }
+    var timingFailed by remember(recording?.id, surah.id) { mutableStateOf(false) }
+    val timedRecording = timing?.takeIf { it.id == recording?.id }
+    val effective = timedRecording ?: recording
     val downloads by model.recitationStorage.status.collectAsStateWithLifecycle()
     val links = LocalUriHandler.current
 
@@ -120,10 +133,31 @@ internal fun RecitationDialog(
                             Text("خصوصية البث")
                         }
                     }
+                    if (foundation && chapter?.full != null && !chapterEntry && timedRecording == null) {
+                        TextButton(modifier = Modifier.testTag("foundation-timing"), enabled = allowedToPlay && !timingBusy, onClick = {
+                            timingBusy = true
+                            timingFailed = false
+                            scope.launch {
+                                try {
+                                    timing = withContext(Dispatchers.IO) { fetchFoundationTimings(recording, surah) }
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (_: Exception) {
+                                    timingFailed = true
+                                } finally {
+                                    timingBusy = false
+                                }
+                            }
+                        }) { Text(if (timingBusy) "جارٍ التحقق من توقيت الآيات…" else "تحميل توقيت الآيات") }
+                        if (timingFailed) {
+                            Text("تعذّر التحقق من التوقيت. يمكنك تشغيل السورة كاملة أو إعادة المحاولة.",
+                                Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
+                    }
                     val modes = if (chapterEntry) listOf(ListeningMode.SURAH)
                         else listOf(ListeningMode.AYAH, ListeningMode.FROM_AYAH, ListeningMode.SURAH)
                     modes.forEach { mode ->
-                        val plan = recording?.plan(surah, reference, mode)
+                        val plan = effective?.plan(surah, reference, mode)
                         val label = when (mode) {
                             ListeningMode.AYAH -> "استمع لهذه الآية"
                             ListeningMode.FROM_AYAH -> "استمع من هذه الآية إلى نهاية السورة"
@@ -138,7 +172,7 @@ internal fun RecitationDialog(
                         }) { Text(label) }
                     }
                     if (chapter != null && !chapterEntry &&
-                        recording?.plan(surah, reference, ListeningMode.AYAH) == null
+                        effective?.plan(surah, reference, ListeningMode.AYAH) == null
                     ) Text("التشغيل من آية محددة يتطلب ملف آية أو توقيتًا معتمدًا.")
                     if (choices.isNotEmpty()) {
                         TextButton(onClick = { choosing = true }) { Text("تغيير القارئ") }

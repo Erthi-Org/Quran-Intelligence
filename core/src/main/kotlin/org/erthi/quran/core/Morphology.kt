@@ -4,9 +4,12 @@ data class WordAnalysis(val ref: AyahRef, val position: Int, val form: String, v
 
 class Morphology private constructor(val words: List<WordAnalysis>) {
     private val wordsByForm = words.groupBy { ArabicText.normalize(it.form).trim() }
-    private val wordsByRoot = buildMap<String, List<WordAnalysis>> {
-        words.flatMap { word -> word.roots.map { ArabicText.normalize(it) to word } }
-            .groupBy({ it.first }, { it.second }).forEach { (root, matches) -> put(root, matches.distinct()) }
+    private val wordsByRoot = buildMap<String, MutableList<WordAnalysis>> {
+        words.forEach { word ->
+            word.roots.map(ArabicText::normalize).distinct().forEach { root ->
+                getOrPut(root) { mutableListOf() }.add(word)
+            }
+        }
     }
 
     fun word(query: String): List<WordAnalysis> = wordsByForm[ArabicText.normalize(query).trim()].orEmpty()

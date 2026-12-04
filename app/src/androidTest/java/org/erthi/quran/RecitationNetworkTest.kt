@@ -1,5 +1,6 @@
 package org.erthi.quran
 
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -8,6 +9,7 @@ import kotlinx.coroutines.cancel
 import org.erthi.quran.audio.PlaybackPhase
 import org.erthi.quran.audio.RecitationPlayer
 import org.erthi.quran.audio.RecitationStorage
+import org.erthi.quran.audio.foundationRecordings
 import org.erthi.quran.audio.licensedRecordings
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.ListeningMode
@@ -56,6 +58,41 @@ class RecitationNetworkTest {
                 player.close()
                 scope.cancel()
             }
+        }
+    }
+
+    @Test fun foundationStreamsOverHttpsOnAndroid() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("erthiLiveAudio") == "1")
+        val test = InstrumentationRegistry.getInstrumentation()
+        val player = RecitationPlayer(test.targetContext, downloaded = { null })
+        val chapter = Surah(1, "الفاتحة", 7)
+        val reference = AyahRef(1, 6)
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                val failures = mutableListOf<String>()
+                foundationRecordings(listOf(chapter)).forEach { recording ->
+                    val single = recording.id == "qf-tablawi"
+                    val mode = if (single) ListeningMode.FROM_AYAH else ListeningMode.SURAH
+                    test.runOnMainSync { player.play(requireNotNull(recording.plan(chapter, reference, mode))) }
+                    await(30_000) {
+                        player.playback.value?.phase in setOf(PlaybackPhase.PLAYING, PlaybackPhase.FAILED)
+                    }
+                    if (player.playback.value?.phase == PlaybackPhase.PLAYING) {
+                        if (single) {
+                            assertEquals(reference, player.playback.value?.track?.reference)
+                            await(30_000) { player.playback.value?.track?.reference == AyahRef(1, 7) }
+                        }
+                        println("ERTHI_HTTPS_RECITER ${recording.id} playing")
+                    } else {
+                        failures.add(recording.id)
+                        println("ERTHI_HTTPS_RECITER ${recording.id} failed")
+                    }
+                    test.runOnMainSync { player.stop() }
+                }
+                assertTrue("Android could not start these remote recordings: $failures", failures.isEmpty())
+            }
+        } finally {
+            test.runOnMainSync { player.close() }
         }
     }
 

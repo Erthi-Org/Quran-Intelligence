@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
+internal const val PolicyRoot = "https://github.com/Erthi-Org/Quran-Intelligence/blob/feature/android-mvp-foundation/docs/"
 private const val SupportEmail = "admin@erthi.org"
 private const val MessageLimit = 3000
 private val messageTypes = listOf("مقترح", "شكوى", "استفسار")
@@ -52,6 +53,8 @@ internal fun AboutScreen(onContact: () -> Unit) {
                 TextButton(onClick = { uri.openUri("https://github.com/Erthi-Org/Quran-Intelligence") }) {
                     Text("مستودع إرثي آيات")
                 }
+                TextButton(onClick = { uri.openUri(PolicyRoot + "PRIVACY.md") }) { Text("سياسة الخصوصية") }
+                TextButton(onClick = { uri.openUri(PolicyRoot + "TERMS_OF_USE.md") }) { Text("شروط الاستخدام") }
                 Text(SupportEmail)
                 OutlinedButton(onClick = onContact) { Text("تواصل معنا") }
             }

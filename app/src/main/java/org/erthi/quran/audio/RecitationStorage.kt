@@ -18,9 +18,12 @@ import kotlinx.coroutines.withContext
 import org.erthi.quran.core.AudioFile
 
 internal fun approvedAudioUrl(value: String): URI = URI(value).also { uri ->
-    require(uri.scheme == "https" && uri.host == "upload.wikimedia.org")
+    require(uri.scheme == "https")
     require(uri.userInfo == null && uri.port == -1 && uri.fragment == null && uri.query == null)
-    require(uri.path.startsWith("/wikipedia/commons/") && uri.normalize().path == uri.path)
+    val path = requireNotNull(uri.path)
+    require(uri.normalize().path == path)
+    require((uri.host == "upload.wikimedia.org" && path.startsWith("/wikipedia/commons/")) ||
+        isFoundationAudioHost(uri.host, path))
 }
 
 internal data class DownloadStatus(val audio: AudioFile, val progress: Int? = null, val failed: Boolean = false)
@@ -69,6 +72,7 @@ internal class RecitationStorage(context: Context, private val scope: CoroutineS
 
     private suspend fun fetch(audio: AudioFile, destination: File) = withContext(Dispatchers.IO) {
         val expected = requireNotNull(audio.size)
+        require(approvedAudioUrl(audio.url).host == "upload.wikimedia.org")
         if (!directory.isDirectory && !directory.mkdirs()) throw IOException("Audio directory unavailable")
         val partial = File(destination.parentFile, destination.name + ".part")
         val connection = approvedAudioUrl(audio.url).toURL().openConnection() as HttpsURLConnection

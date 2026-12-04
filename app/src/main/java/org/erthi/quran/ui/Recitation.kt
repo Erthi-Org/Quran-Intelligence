@@ -16,6 +16,7 @@ import androidx.compose.material.icons.outlined.SkipNext
 import androidx.compose.material.icons.outlined.SkipPrevious
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,8 +43,10 @@ import org.erthi.quran.QuranViewModel
 import org.erthi.quran.R
 import org.erthi.quran.audio.Playback
 import org.erthi.quran.audio.PlaybackPhase
+import org.erthi.quran.audio.foundationRecordings
 import org.erthi.quran.audio.isBundledRecording
 import org.erthi.quran.audio.licensedRecordings
+import org.erthi.quran.audio.requiresFoundationConsent
 import org.erthi.quran.core.AyahRef
 import org.erthi.quran.core.ListeningMode
 import org.erthi.quran.core.Surah
@@ -56,13 +60,17 @@ internal fun RecitationDialog(
     chapterEntry: Boolean,
     onDismiss: () -> Unit,
 ) {
-    val choices = licensedRecordings.filter { it.chapters[surah.id]?.verseCount == surah.verseCount }
+    val recordings = remember(surah) { licensedRecordings + foundationRecordings(listOf(surah)) }
+    val choices = recordings.filter { it.chapters[surah.id]?.verseCount == surah.verseCount }
     var selected by rememberSaveable { mutableStateOf(preferred) }
     var choosing by rememberSaveable { mutableStateOf(false) }
-    val recording = licensedRecordings.firstOrNull { it.id == selected }
+    var foundationConsent by rememberSaveable { mutableStateOf<String?>(null) }
+    val recording = recordings.firstOrNull { it.id == selected }
         ?: choices.firstOrNull { it.chapters[surah.id]?.full?.let(::isBundledRecording) == true }
         ?: choices.firstOrNull()
     val chapter = recording?.chapters?.get(surah.id)?.takeIf { it.verseCount == surah.verseCount }
+    val foundation = recording?.requiresFoundationConsent == true
+    val allowedToPlay = !foundation || foundationConsent == recording.id
     val downloads by model.recitationStorage.status.collectAsStateWithLifecycle()
     val links = LocalUriHandler.current
 
@@ -76,6 +84,7 @@ internal fun RecitationDialog(
                         val label = choice.name + " · " + choice.style
                         TextButton(onClick = {
                             selected = choice.id
+                            foundationConsent = null
                             model.preferRecording(choice.id)
                             choosing = false
                             val active = model.recitationPlayer.playback.value
@@ -86,7 +95,7 @@ internal fun RecitationDialog(
                                 val mode = if (active.plan.mode == ListeningMode.AYAH) ListeningMode.AYAH
                                     else ListeningMode.FROM_AYAH
                                 model.recitationPlayer.stop()
-                                choice.plan(surah, anchor, mode)?.let {
+                                if (!choice.requiresFoundationConsent) choice.plan(surah, anchor, mode)?.let {
                                     model.recitationPlayer.play(it)
                                     onDismiss()
                                 }
@@ -96,11 +105,20 @@ internal fun RecitationDialog(
                 } else {
                     recording?.let {
                         Text(it.name + " · " + it.style, style = MaterialTheme.typography.titleMedium)
-                        Text(it.tradition)
+                        if (it.tradition.isNotBlank()) Text(it.tradition)
                     }
                     if (chapter == null) {
                         Text(if (choices.isEmpty()) "لا توجد تسجيلات معتمدة لهذه السورة."
                             else "لا يتوفر تسجيل القارئ المختار لهذه السورة.")
+                    }
+                    if (foundation) {
+                        Text("عند طلب التشغيل يتلقى Quran Foundation عنوان الاتصال ومرجع ملف التلاوة.")
+                        FilterChip(foundationConsent == recording.id, {
+                            foundationConsent = if (foundationConsent == recording.id) null else recording.id
+                        }, { Text("أوافق على اتصال البث لهذا القارئ") }, modifier = Modifier.testTag("foundation-consent"))
+                        TextButton(onClick = { links.openUri(PolicyRoot + "PRIVACY.md") }) {
+                            Text("خصوصية البث")
+                        }
                     }
                     val modes = if (chapterEntry) listOf(ListeningMode.SURAH)
                         else listOf(ListeningMode.AYAH, ListeningMode.FROM_AYAH, ListeningMode.SURAH)
@@ -111,7 +129,7 @@ internal fun RecitationDialog(
                             ListeningMode.FROM_AYAH -> "استمع من هذه الآية إلى نهاية السورة"
                             ListeningMode.SURAH -> "استمع للسورة كاملة"
                         }
-                        TextButton(modifier = Modifier.testTag("recitation-" + mode.name), enabled = plan != null, onClick = {
+                        TextButton(modifier = Modifier.testTag("recitation-" + mode.name), enabled = plan != null && allowedToPlay, onClick = {
                             plan?.let {
                                 model.preferRecording(it.recording.id)
                                 model.recitationPlayer.play(it)
@@ -126,6 +144,7 @@ internal fun RecitationDialog(
                         TextButton(onClick = { choosing = true }) { Text("تغيير القارئ") }
                     }
                     chapter?.let {
+                        if (foundation) Text("بث عبر الإنترنت · التنزيل غير مفعّل لهذا المصدر")
                         Text(it.rights.publisher)
                         TextButton(onClick = { links.openUri(it.rights.evidence) }) { Text("مصدر التسجيل") }
                         TextButton(onClick = { links.openUri(it.rights.licenceUrl) }) { Text(it.rights.licence) }

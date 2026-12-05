@@ -28,6 +28,14 @@ class OwnerUiFlowTest {
         compose.onNodeWithText("صيغة الأصل · UTF-8 · رقم السورة | رقم الآية | النص العثماني").assertIsDisplayed()
     }
 
+    @Test fun opensUpdatesWithNoChannelConfigured() {
+        compose.onNodeWithText("الإعدادات").performClick()
+        compose.onNodeWithText("التحديثات").performClick()
+        compose.onNodeWithText("تحديث إرثي آيات").assertIsDisplayed()
+        compose.onNodeWithText("الإصدار المثبّت", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("التحديث من داخل التطبيق غير متاح في هذه النسخة.").assertIsDisplayed()
+    }
+
     @Test fun contactValidatesRequiredFieldsAndKeepsDraftWithoutEndpoint() {
         compose.onNodeWithText("الإعدادات").performClick()
         compose.onNodeWithText("تواصل معنا").performClick()

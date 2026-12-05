@@ -54,6 +54,7 @@ internal fun SettingsScreen(
     onSource: () -> Unit,
     onAbout: () -> Unit,
     onContact: () -> Unit,
+    onUpdates: () -> Unit,
 ) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     var scale by rememberSaveable(settings.readerScale) { mutableStateOf(settings.readerScale) }
@@ -62,6 +63,7 @@ internal fun SettingsScreen(
     ReadingWidth {
         LazyColumn(contentPadding = ScreenPadding, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item { ActionCard(CardTone.Blue, "تواصل معنا", Icons.Outlined.MailOutline, onClick = onContact) }
+            item { ActionCard(CardTone.Green, "التحديثات", Icons.Outlined.Download, onClick = onUpdates) }
             item {
                 SectionCard(CardTone.Green, "المظهر", Icons.Outlined.ColorLens) {
                     val options = @Composable {

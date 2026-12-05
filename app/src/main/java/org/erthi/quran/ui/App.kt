@@ -98,6 +98,7 @@ private val titles = mapOf(
     "explore" to "فهرس السور",
     "bookmarks" to "المحفوظات",
     "settings" to "الإعدادات",
+    "updates" to "التحديثات",
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -236,8 +237,10 @@ internal fun ErthiApp(model: QuranViewModel, settings: UserSettings) {
                             onSource = { nav.navigate("source") },
                             onAbout = { nav.navigate("about") },
                             onContact = { nav.navigate("contact") },
+                            onUpdates = { nav.navigate("updates") },
                         )
                     }
+                    composable("updates") { UpdatesScreen() }
                     composable("about") { AboutScreen { nav.navigate("contact") } }
                     composable("contact") { ContactScreen() }
                     composable("search?query={query}", arguments = listOf(navArgument("query") { defaultValue = "" })) { route ->

@@ -16,8 +16,8 @@ android {
         applicationId = "org.erthi.quran"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.0-dev.6"
+        versionCode = 7
+        versionName = "0.1.0-dev.7"
         val supportEndpoint = providers.gradleProperty("erthiSupportEndpoint").orElse("").get()
         if (supportEndpoint.isNotEmpty()) {
             val endpoint = URI(supportEndpoint)
@@ -25,7 +25,26 @@ android {
                 endpoint.query == null && endpoint.fragment == null)
         }
         resValue("string", "support_endpoint", supportEndpoint)
+        val updateFeed = providers.gradleProperty("erthiUpdateFeed").orElse("").get()
+        val updatePublicKey = providers.gradleProperty("erthiUpdatePublicKey").orElse("").get()
+        require(updateFeed.isEmpty() == updatePublicKey.isEmpty()) {
+            "Configure both the Erthi update feed and its public verification key."
+        }
+        if (updateFeed.isNotEmpty()) {
+            val endpoint = URI(updateFeed)
+            require(endpoint.scheme == "https" && endpoint.host != null && endpoint.userInfo == null &&
+                endpoint.rawQuery == null && endpoint.rawFragment == null &&
+                endpoint.rawPath.isNotEmpty() && updateFeed.none { it.isWhitespace() || it in "<>&'\"%" })
+            require(updatePublicKey.matches(Regex("[A-Za-z0-9+/]+={0,2}")) && updatePublicKey.length <= 256)
+        }
+        resValue("string", "update_feed", updateFeed)
+        resValue("string", "update_public_key", updatePublicKey)
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    // Default and Play builds have no permission to request APK installs.
+    if (providers.gradleProperty("erthiUpdateFeed").orElse("").get().isNotEmpty()) {
+        sourceSets.getByName("debug").manifest.srcFile("src/direct/AndroidManifest.xml")
+        sourceSets.getByName("release").manifest.srcFile("src/direct/AndroidManifest.xml")
     }
     buildFeatures { compose = true }
     compileOptions {
